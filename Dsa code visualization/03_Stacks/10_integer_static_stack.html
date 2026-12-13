@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Static Stack — C Code Visualizer</title>
+  <style>
+    :root {
+      --ink: #e8eefc;
+      --muted: #aab8d7;
+      --panel: #131b31;
+      --panel-2: #0d1427;
+      --line: #2c3b61;
+      --cyan: #55d7ff;
+      --violet: #9874ff;
+      --green: #62e6a7;
+      --amber: #ffd166;
+      --red: #ff7894;
+      --shadow: 0 14px 40px #05091688;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: #07121f;
+      font-weight: 750;
+      padding: .68rem .9rem;
+      background: var(--cyan);
+      transition: transform .15s, filter .15s, opacity .15s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    button:disabled { cursor: not-allowed; opacity: .42; }
+    button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+    button.warning { background: var(--amber); }
+    button.danger { background: var(--red); }
+    .page { max-width: 1540px; margin: auto; padding: clamp(1rem, 3vw, 2.3rem); }
+    header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1.3rem; }
+    h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2.25rem); letter-spacing: -.04em; }
+    h1 span { color: var(--cyan); }
+    .subtitle { max-width: 850px; margin: .45rem 0 0; color: var(--muted); line-height: 1.5; }
+    .status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .65rem; border-radius: 999px; font-size: .88rem; }
+    .status-pill.stopped { color: var(--red); border-color: #7f4054; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(340px, .8fr); gap: 1.1rem; }
+    .panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+    .stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+    .panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: 1rem; }
+    .panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+    .badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .45rem; border-radius: 99px; }
+    .controls { display: flex; flex-wrap: wrap; gap: .55rem; padding: .8rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+    .input-wrap { display: flex; align-items: center; gap: .4rem; color: var(--muted); padding: 0 .25rem; }
+    input { width: 83px; background: #101c35; color: var(--ink); border: 1px solid #3b5481; border-radius: 8px; padding: .61rem .5rem; }
+    .operation { margin: 1rem 0 .6rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .75rem .85rem; border-radius: 6px 11px 11px 6px; }
+    .operation small { color: var(--cyan); display: block; margin-bottom: .18rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; }
+    .operation strong { font-size: 1.02rem; }
+
+    .memory {
+      position: relative;
+      flex: 1;
+      margin-top: .45rem;
+      padding: 2.3rem 1rem 1.05rem;
+      background: #080f1e;
+      border: 1px dashed #36517b;
+      border-radius: 14px;
+    }
+    .memory-label { position: absolute; top: .6rem; right: .85rem; color: var(--muted); font-size: .74rem; letter-spacing: .07em; text-transform: uppercase; }
+    .memory-grid { display: grid; grid-template-columns: minmax(225px, 255px) minmax(0, 1fr); gap: 1.1rem; align-items: stretch; }
+
+    .stack-col { display: flex; flex-direction: column; }
+    .sub-heading { font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem .6rem; }
+    .stack-frame {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: .4rem .45rem .45rem;
+      border-left: 2px solid #486497;
+      border-right: 2px solid #486497;
+      border-bottom: 4px solid #597bc0;
+      border-radius: 0 0 12px 12px;
+      background: linear-gradient(180deg, #091224, #0d1931);
+    }
+    .stack-slot {
+      display: grid;
+      grid-template-columns: 2.1rem 1fr auto;
+      align-items: center;
+      gap: .4rem;
+      min-height: 25px;
+    }
+    .slot-idx { font: 700 .72rem ui-monospace, Consolas, monospace; color: #7f93bd; text-align: right; }
+    .slot-box {
+      height: 23px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .35rem;
+      padding: 0 .5rem;
+      border-radius: 6px;
+      border: 1px dashed #2b3f66;
+      background: #0b1427;
+      font: 800 .8rem ui-monospace, Consolas, monospace;
+      color: #5d7099;
+      transition: background .25s, border-color .25s, transform .25s;
+    }
+    .slot-box.filled { border-style: solid; border-color: #4f72b0; background: #142548; color: #ffffff; }
+    .slot-box.is-top { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+    .slot-box.is-iter { border-color: var(--cyan); box-shadow: 0 0 0 2px #55d7ff2d; }
+    .slot-box.is-target { border-style: solid; border-color: var(--amber); background: #262519; color: var(--amber); }
+    .slot-box.changed { border-color: var(--amber); background: #21365f; color: var(--amber); }
+    .slot-box.stale { border-style: dashed; border-color: #6b5267; background: #151426; color: #8c7e96; }
+    .slot-note { font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .88; }
+    .ptr-tags { display: flex; gap: .25rem; min-width: 58px; justify-content: flex-start; }
+    .ptr-pill {
+      font: 900 .67rem ui-monospace, Consolas, monospace;
+      padding: .14rem .36rem;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .ptr-pill.top { background: var(--green); color: #07121f; }
+    .ptr-pill.iter { background: var(--cyan); color: #07121f; }
+    .ptr-pill.empty-top { background: var(--amber); color: #07121f; }
+    .stack-floor {
+      display: grid;
+      grid-template-columns: 2.1rem 1fr auto;
+      align-items: center;
+      gap: .4rem;
+      margin-top: .25rem;
+      padding: .2rem .5rem 0;
+    }
+    .floor-label { font: 700 .7rem ui-monospace, Consolas, monospace; color: var(--muted); }
+
+    .array-col { display: flex; flex-direction: column; justify-content: space-between; gap: .9rem; }
+    .array-meta { display: flex; flex-wrap: wrap; gap: .45rem; font: 700 .74rem ui-monospace, Consolas, monospace; color: var(--muted); margin-bottom: .45rem; }
+    .array-meta span { background: #101b33; border: 1px solid #2b426b; padding: .2rem .48rem; border-radius: 6px; }
+    .array-meta b { color: var(--cyan); }
+    .array-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; }
+    .arr-cell {
+      border: 1px dashed #324972;
+      border-radius: 9px;
+      background: #0c1528;
+      padding: .38rem .4rem .42rem;
+      text-align: center;
+      transition: border-color .25s, background .25s;
+    }
+    .arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+    .arr-cell.is-top { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+    .arr-cell.is-iter { border-color: var(--cyan); box-shadow: 0 0 0 2px #55d7ff2d; }
+    .arr-cell.is-target { border-style: solid; border-color: var(--amber); background: #262519; }
+    .arr-cell.changed { border-color: var(--amber); background: #1d3560; }
+    .arr-cell.stale { border-style: dashed; border-color: #6b5267; background: #141425; }
+    .arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .18rem; }
+    .arr-val { display: block; font: 800 .92rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .arr-cell:not(.filled):not(.stale) .arr-val { color: #566992; }
+    .arr-cell.stale .arr-val { color: #8c7e96; }
+    .arr-cell.changed .arr-val { color: var(--amber); }
+    .arr-flag { display: block; min-height: .95rem; margin-top: .18rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--green); text-transform: uppercase; }
+    .arr-cell.is-iter .arr-flag { color: var(--cyan); }
+    .arr-cell.is-target .arr-flag,
+    .arr-cell.changed .arr-flag { color: var(--amber); }
+    .arr-cell.stale .arr-flag { color: #9c86a8; }
+
+    .staging-box {
+      border: 1px dashed #374f7d;
+      border-radius: 12px;
+      background: #0b1428;
+      padding: .75rem .85rem;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: .35rem;
+    }
+    .staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+    .staging-box.active-pop { border-style: solid; border-color: var(--red); background: #201526; }
+    .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+    .staging-title { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+    .staging-box.active-push .staging-title { color: var(--amber); }
+    .staging-box.active-pop .staging-title,
+    .staging-box.active-alert .staging-title { color: var(--red); }
+    .staging-body { font: 800 .95rem ui-monospace, Consolas, monospace; color: var(--ink); }
+    .staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.35; }
+
+    .var-board { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
+    .variable { padding: .35rem .55rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); }
+    .variable b { color: var(--cyan); }
+    .variable.new b { color: var(--amber); }
+    .variable.head b { color: var(--green); }
+    .variable.alert b { color: var(--red); }
+    .explanation { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; line-height: 1.45; color: #d5dff5; }
+    .explanation strong { color: var(--cyan); }
+    .stepping { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .95rem; }
+    .step-count { color: var(--muted); font-size: .86rem; }
+    .step-buttons { display: flex; gap: .45rem; }
+    .output { margin-top: .75rem; padding: .75rem .85rem; min-height: 42px; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .86rem ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; }
+    .right { overflow: hidden; }
+    .code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+    .code-header h2 { margin: 0; font-size: 1rem; }
+    .code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+    .code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+    .code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+    .code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+    .code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+    .code-line.active::before { color: var(--cyan); font-weight: 800; }
+    .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: 1.1rem; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+    .legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+    .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+    .toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(130%); transition: transform .3s ease; z-index: 5; }
+    .toast.show { transform: translateY(0); }
+    @media (max-width: 1050px) { .layout { grid-template-columns: minmax(0, 1fr); } .stage { min-height: 0; } .code { max-height: 440px; } }
+    @media (max-width: 720px) { .memory-grid { grid-template-columns: 1fr; } .memory { padding-top: 2.2rem; } .memory-label { left: .85rem; right: auto; font-size: .7rem; } }
+    @media (max-width: 620px) { header { flex-direction: column; } .controls { align-items: stretch; } .input-wrap { width: 100%; } .input-wrap input { flex: 1; } .controls button { flex: 1 1 auto; } .array-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stepping { align-items: stretch; flex-direction: column; } .step-buttons button { flex: 1; } .legend { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1><span>C</span> Static Stack Visualizer</h1>
+        <p class="subtitle">A step-by-step model of the supplied C program: add with <code>push()</code>, remove the top item with <code>pop()</code>, print top-to-bottom with <code>display()</code>, or stop with <code>return 0</code>.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program running</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Static stack memory visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">int s[MAX] • MAX = 10 • LIFO</span></div>
+        <div class="controls">
+          <label class="input-wrap">Value <input id="valueInput" type="number" step="1" inputmode="numeric" value="40" aria-label="Integer value to push"></label>
+          <button id="pushBtn">1. Push</button>
+          <button id="popBtn" class="warning">2. Pop</button>
+          <button id="displayBtn" class="secondary">3. Display</button>
+          <button id="exitBtn" class="danger">4. Exit</button>
+          <button id="sampleBtn" class="secondary" title="Load three sample values: 10, 20, 30">Load sample: 10, 20, 30</button>
+          <button id="fillBtn" class="secondary" title="Fill all 10 slots so you can test Overflow">Fill full (10)</button>
+          <button id="resetBtn" class="secondary" title="Reset stack to empty (top = -1)">Clear stack</button>
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Sample stack loaded: 10, 20, 30 (top = 2).</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Static array memory: int s[10], top</span>
+          <div class="memory-grid">
+            <div class="stack-col">
+              <div class="sub-heading"><span>LIFO Stack</span><span>top ↓</span></div>
+              <div id="stackFrame" class="stack-frame"></div>
+              <div id="stackFloor" class="stack-floor"></div>
+            </div>
+            <div class="array-col">
+              <div>
+                <div class="sub-heading"><span>Backing array s[0..9]</span><span>contiguous slots</span></div>
+                <div id="arrayMeta" class="array-meta"></div>
+                <div id="arrayGrid" class="array-grid"></div>
+              </div>
+              <div id="stagingBox" class="staging-box"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation"><strong>Sample stack:</strong> this starts as if <code>push()</code> ran three times with <code>10</code>, <code>20</code>, and <code>30</code> (<code>top = 2</code>). Notice how the stack on the left and the contiguous array <code>s[0..9]</code> on the right represent the exact same memory. Choose an operation, then step through it.</div>
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No operation queued</span>
+          <div class="step-buttons">
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line is the line currently being simulated.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>top</b> indexes the current top item (<code>-1</code> when empty).</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>x / updated slot</b> shows incoming data and the written slot.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>i</b> walks down from <code>top</code> to <code>0</code> during <code>display()</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--red)"></span><b>Overflow / Underflow / Popped</b> highlights boundary and pop events.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    // This source list mirrors the user's supplied program. The visualizer models it; it does not rewrite its logic.
+    const source = [
+      '/* Write a C program to perform realization of integer static Stack. */',
+      '',
+      '#include <stdio.h>',
+      '#define MAX 10',
+      '',
+      'int s[MAX], top = -1;',
+      '',
+      'void push() {',
+      '    int x;',
+      '',
+      '    if (top == MAX - 1)',
+      '        printf("Overflow");',
+      '    else {',
+      '        printf("Enter value: ");',
+      '        scanf("%d", &x);',
+      '        s[++top] = x;',
+      '    }',
+      '}',
+      '',
+      'void pop() {',
+      '    if (top == -1)',
+      '        printf("Underflow");',
+      '    else',
+      '        printf("Popped %d", s[top--]);',
+      '}',
+      '',
+      'void display() {',
+      '    int i;',
+      '',
+      '    if (top == -1)',
+      '        printf("Empty");',
+      '    else {',
+      '        for (i = top; i >= 0; i--)',
+      '            printf("%d\\n", s[i]);',
+      '    }',
+      '}',
+      '',
+      'int main() {',
+      '    int ch;',
+      '',
+      '    while (1) {',
+      '        printf("\\n1.Push 2.Pop 3.Display 4.Exit\\n");',
+      '        scanf("%d", &ch);',
+      '',
+      '        switch (ch) {',
+      '            case 1: push(); break;',
+      '            case 2: pop(); break;',
+      '            case 3: display(); break;',
+      '            case 4: return 0;',
+      '            default: printf("Invalid choice");',
+      '        }',
+      '    }',
+      '}'
+    ];
+
+    const MAX = 10;
+    const $ = (id) => document.getElementById(id);
+    const codeEl = $('code');
+    source.forEach((line, i) => {
+      const el = document.createElement('div');
+      el.className = 'code-line';
+      el.dataset.line = i + 1;
+      el.textContent = line || ' ';
+      codeEl.appendChild(el);
+    });
+
+    const sampleValues = [10, 20, 30];
+    const makeEmptyArray = () => Array(MAX).fill(null);
+    const sampleArray = () => {
+      const arr = makeEmptyArray();
+      sampleValues.forEach((v, i) => { arr[i] = v; });
+      return arr;
+    };
+
+    const state = {
+      arr: sampleArray(),
+      top: sampleValues.length - 1,
+      localX: null,
+      iterI: null,
+      targetIdx: null,
+      changedIdx: null,
+      popped: null,
+      alert: null,
+      running: true,
+      steps: [],
+      stepIndex: -1,
+      previousSnapshots: [],
+      output: '',
+      autoplay: null
+    };
+
+    const clone = (data) => JSON.parse(JSON.stringify(data));
+    const snapshot = () => clone({
+      arr: state.arr,
+      top: state.top,
+      localX: state.localX,
+      iterI: state.iterI,
+      targetIdx: state.targetIdx,
+      changedIdx: state.changedIdx,
+      popped: state.popped,
+      alert: state.alert,
+      running: state.running,
+      output: state.output
+    });
+    function restore(s) { Object.assign(state, clone(s)); }
+    function escapeHTML(text) { return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c])); }
+    function setOutput(text, append = false) { state.output = append && state.output ? state.output + text : text; }
+    function toast(message) { const el = $('toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 3400); }
+
+    function render() {
+      const stackFrame = $('stackFrame');
+      const stackFloor = $('stackFloor');
+      const arrayGrid = $('arrayGrid');
+      const arrayMeta = $('arrayMeta');
+      stackFrame.innerHTML = '';
+      arrayGrid.innerHTML = '';
+
+      // Vertical stack slots: index MAX-1 down to 0
+      for (let i = MAX - 1; i >= 0; i--) {
+        const inStack = i <= state.top;
+        const val = state.arr[i];
+        const isStale = !inStack && val !== null;
+        const isTop = i === state.top;
+        const isIter = i === state.iterI;
+        const isTarget = i === state.targetIdx;
+        const isChanged = i === state.changedIdx;
+
+        const row = document.createElement('div');
+        row.className = 'stack-slot';
+
+        const boxClasses = [
+          'slot-box',
+          inStack ? 'filled' : '',
+          isStale ? 'stale' : '',
+          isTop ? 'is-top' : '',
+          isIter ? 'is-iter' : '',
+          isTarget ? 'is-target' : '',
+          isChanged ? 'changed' : ''
+        ].filter(Boolean).join(' ');
+
+        let note = '';
+        if (isChanged) note = 'written';
+        else if (isTarget) note = 'next slot';
+        else if (isStale) note = 'stale';
+
+        const tags = [];
+        if (isTop) tags.push('<span class="ptr-pill top">◄ top</span>');
+        if (isIter) tags.push('<span class="ptr-pill iter">◄ i</span>');
+
+        const displayVal = inStack || isStale ? escapeHTML(val) : '—';
+        row.innerHTML = `<span class="slot-idx">[${i}]</span><div class="${boxClasses}"><span>${displayVal}</span>${note ? `<span class="slot-note">${note}</span>` : ''}</div><div class="ptr-tags">${tags.join('')}</div>`;
+        stackFrame.appendChild(row);
+      }
+
+      // Base floor indicator for top = -1 (or i = -1 at end of display)
+      const floorTags = [];
+      if (state.top === -1) floorTags.push('<span class="ptr-pill empty-top">◄ top</span>');
+      if (state.iterI === -1) floorTags.push('<span class="ptr-pill iter">◄ i</span>');
+      stackFloor.innerHTML = `<span class="slot-idx">-1</span><span class="floor-label">empty base (underflow boundary)</span><div class="ptr-tags">${floorTags.join('')}</div>`;
+
+      // Contiguous array s[0..9]
+      const count = state.top + 1;
+      arrayMeta.innerHTML = `<span>used: <b>${count} / ${MAX}</b></span><span>top = <b>${state.top}</b></span><span>MAX - 1 = <b>${MAX - 1}</b></span>`;
+      for (let i = 0; i < MAX; i++) {
+        const inStack = i <= state.top;
+        const val = state.arr[i];
+        const isStale = !inStack && val !== null;
+        const isTop = i === state.top;
+        const isIter = i === state.iterI;
+        const isTarget = i === state.targetIdx;
+        const isChanged = i === state.changedIdx;
+
+        const cell = document.createElement('div');
+        cell.className = [
+          'arr-cell',
+          inStack ? 'filled' : '',
+          isStale ? 'stale' : '',
+          isTop ? 'is-top' : '',
+          isIter ? 'is-iter' : '',
+          isTarget ? 'is-target' : '',
+          isChanged ? 'changed' : ''
+        ].filter(Boolean).join(' ');
+
+        let flag = '';
+        if (isChanged) flag = 'written';
+        else if (isTarget) flag = '++top';
+        else if (isTop && isIter) flag = 'top, i';
+        else if (isTop) flag = 'top';
+        else if (isIter) flag = 'i';
+        else if (isStale) flag = 'stale';
+
+        cell.innerHTML = `<span class="arr-idx">s[${i}]</span><span class="arr-val">${inStack || isStale ? escapeHTML(val) : '—'}</span><span class="arr-flag">${flag}</span>`;
+        arrayGrid.appendChild(cell);
+      }
+
+      // Staging / boundary callout box
+      const staging = $('stagingBox');
+      staging.className = 'staging-box';
+      if (state.alert) {
+        staging.classList.add('active-alert');
+        staging.innerHTML = `<div class="staging-title">${escapeHTML(state.alert.title)}</div><div class="staging-body">${escapeHTML(state.alert.body)}</div><div class="staging-sub">${escapeHTML(state.alert.sub)}</div>`;
+      } else if (state.localX !== null) {
+        staging.classList.add('active-push');
+        staging.innerHTML = `<div class="staging-title">Local variable x (ready to push)</div><div class="staging-body">x = ${escapeHTML(state.localX)}</div><div class="staging-sub">Waiting for <code>s[++top] = x;</code> to move <code>top</code> up and store this value.</div>`;
+      } else if (state.popped) {
+        staging.classList.add('active-pop');
+        staging.innerHTML = `<div class="staging-title">Popped from s[${state.popped.index}]</div><div class="staging-body">value = ${escapeHTML(state.popped.value)}</div><div class="staging-sub">${state.popped.decremented ? `<code>top--</code> moved <code>top</code> to ${state.top}. Old array slot s[${state.popped.index}] holds stale data until overwritten.` : `Read <code>s[top]</code> before decrementing <code>top--</code>.`}</div>`;
+      } else {
+        staging.innerHTML = `<div class="staging-title">Temporary / staging view</div><div class="staging-body">No pending value</div><div class="staging-sub">During <code>push()</code>, local variable <code>x</code> appears here; during <code>pop()</code>, the popped element appears here.</div>`;
+      }
+
+      // Variable board
+      const vars = [
+        `<span class="variable"><b>MAX</b> = ${MAX}</span>`,
+        `<span class="variable ${state.top === -1 || state.top === MAX - 1 ? 'alert' : 'head'}"><b>top</b> = ${state.top}</span>`
+      ];
+      if (state.localX !== null) vars.push(`<span class="variable new"><b>x</b> = ${escapeHTML(state.localX)}</span>`);
+      if (state.iterI !== null) vars.push(`<span class="variable"><b>i</b> = ${state.iterI}</span>`);
+      $('varBoard').innerHTML = vars.join('');
+
+      $('output').textContent = state.output || 'Program output will appear here.';
+      $('runStatus').textContent = state.running ? '● program running' : '● program exited';
+      $('runStatus').classList.toggle('stopped', !state.running);
+
+      document.querySelectorAll('.code-line').forEach(el => el.classList.toggle('active', Number(el.dataset.line) === currentLine()));
+      const active = codeEl.querySelector('.active');
+      if (active) {
+        const top = active.offsetTop;
+        const bottom = top + active.offsetHeight;
+        if (top < codeEl.scrollTop + 48) {
+          codeEl.scrollTo?.({ top: Math.max(0, top - 48), behavior: 'smooth' });
+        } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 48) {
+          codeEl.scrollTo?.({ top: bottom - codeEl.clientHeight + 48, behavior: 'smooth' });
+        }
+      }
+      updateControls();
+    }
+
+    function currentLine() { return state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0; }
+    function updateControls() {
+      const hasOperation = state.steps.length > 0;
+      const hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOperation || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOperation || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOperation ? `Step ${Math.max(state.stepIndex + 1, 0)} of ${state.steps.length}` : 'No operation queued';
+      const locked = hasOperation && hasNext;
+      ['pushBtn', 'popBtn', 'displayBtn', 'exitBtn', 'sampleBtn', 'fillBtn', 'valueInput'].forEach(id => $(id).disabled = locked || !state.running);
+      $('resetBtn').disabled = false;
+    }
+
+    function makeStep(line, operation, explanation, mutate = () => {}) { return { line, operation, explanation, mutate }; }
+    function begin(steps) {
+      stopAutoplay();
+      state.steps = steps;
+      state.stepIndex = -1;
+      state.previousSnapshots = [];
+      $('operationText').textContent = steps[0]?.operation || 'Choose an operation to begin.';
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); updateControls(); return; }
+      state.previousSnapshots.push(snapshot());
+      state.stepIndex++;
+      state.changedIdx = null;
+      state.targetIdx = null;
+      const step = state.steps[state.stepIndex];
+      step.mutate();
+      $('operationText').textContent = step.operation;
+      $('explanation').innerHTML = step.explanation;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Operation complete. Choose another menu option when ready.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      restore(state.previousSnapshots.pop());
+      state.stepIndex--;
+      const next = state.steps[state.stepIndex + 1];
+      $('operationText').textContent = next?.operation || 'Choose an operation to begin.';
+      $('explanation').innerHTML = state.stepIndex < 0
+        ? 'Rewound to the start of the operation. Use <strong>Next step</strong> to replay step 1, or <strong>Clear stack</strong> to reset.'
+        : 'Rewound one step. Use <strong>Next step</strong> to replay the highlighted line.';
+      render();
+    }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      state.autoplay = setInterval(() => { if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); } else nextStep(); }, 1050);
+      render();
+    }
+
+    function startPush() {
+      if (state.top === MAX - 1) {
+        begin([
+          makeStep(11, 'Push (Overflow check)', `<code>top == MAX - 1</code> is <strong>true</strong> because <code>top</code> is <code>${state.top}</code> and <code>MAX - 1</code> is <code>${MAX - 1}</code>. The stack has no free slots left.`, () => {
+            state.localX = null;
+            state.iterI = null;
+            state.popped = null;
+            state.alert = { title: 'Stack Overflow', body: `top == ${MAX - 1} (full)`, sub: 'push() checks capacity before calling scanf(), so no value is read.' };
+          }),
+          makeStep(12, 'Push (Overflow)', 'The supplied program prints <code>Overflow</code> and leaves the stack unchanged.', () => setOutput('Overflow'))
+        ]);
+        return;
+      }
+
+      const raw = $('valueInput').value.trim();
+      if (raw === '') { toast('Enter an integer value before selecting Push.'); return; }
+      const value = Number(raw);
+      if (!Number.isInteger(value)) { toast('Use an integer value because the C array stores int elements.'); return; }
+
+      const oldTop = state.top;
+      const newTop = oldTop + 1;
+      begin([
+        makeStep(11, 'Push value', `<code>top == MAX - 1</code> is false (<code>top</code> is <code>${oldTop}</code>, while <code>MAX - 1</code> is <code>${MAX - 1}</code>), so execution enters the <code>else</code> block.`, () => {
+          state.localX = null;
+          state.iterI = null;
+          state.popped = null;
+          state.alert = null;
+        }),
+        makeStep(14, 'Push value', 'The program prints <code>Enter value:</code> before reading user input.', () => setOutput('Enter value: ')),
+        makeStep(15, 'Push value', `<strong>scanf</strong> reads <code>${escapeHTML(value)}</code> into local variable <code>x</code>. It has not been placed on the stack yet.`, () => {
+          state.localX = value;
+          setOutput(`Enter value: ${value}`);
+        }),
+        makeStep(16, 'Push value', `<strong>Pre-increment (++top):</strong> <code>++top</code> increments <code>top</code> from <code>${oldTop}</code> to <code>${newTop}</code> <em>before</em> writing into <code>s</code>.`, () => {
+          state.top = newTop;
+          state.targetIdx = newTop;
+        }),
+        makeStep(16, 'Push value', `<strong>Store element:</strong> <code>s[${newTop}] = x</code> stores <code>${escapeHTML(value)}</code> at the new <code>top</code> index.`, () => {
+          state.arr[newTop] = value;
+          state.changedIdx = newTop;
+          state.localX = null;
+        })
+      ]);
+    }
+
+    function startPop() {
+      if (state.top === -1) {
+        begin([
+          makeStep(21, 'Pop (Underflow check)', '<code>top == -1</code> is <strong>true</strong> because the stack is empty. There is no element to pop.', () => {
+            state.localX = null;
+            state.iterI = null;
+            state.popped = null;
+            state.alert = { title: 'Stack Underflow', body: 'top == -1 (empty)', sub: 'pop() guards against reading s[-1].' };
+          }),
+          makeStep(22, 'Pop (Underflow)', 'The supplied program prints <code>Underflow</code> and keeps <code>top</code> at <code>-1</code>.', () => setOutput('Underflow'))
+        ]);
+        return;
+      }
+
+      const oldTop = state.top;
+      const poppedVal = state.arr[oldTop];
+      begin([
+        makeStep(21, 'Pop top element', `<code>top == -1</code> is false (<code>top</code> is <code>${oldTop}</code>), so execution enters the <code>else</code> block.`, () => {
+          state.localX = null;
+          state.iterI = null;
+          state.popped = null;
+          state.alert = null;
+        }),
+        makeStep(24, 'Pop top element', `<strong>Read s[top] first:</strong> because <code>top--</code> is post-decrement, <code>s[${oldTop}]</code> (<code>${escapeHTML(poppedVal)}</code>) is read and printed as <code>Popped ${escapeHTML(poppedVal)}</code> while <code>top</code> is still <code>${oldTop}</code>.`, () => {
+          state.popped = { index: oldTop, value: poppedVal, decremented: false };
+          setOutput(`Popped ${poppedVal}`);
+        }),
+        makeStep(24, 'Pop top element', `<strong>Post-decrement (top--):</strong> <code>top</code> decreases from <code>${oldTop}</code> to <code>${oldTop - 1}</code>. The old value stays in array slot <code>s[${oldTop}]</code> as stale memory above <code>top</code>.`, () => {
+          state.top = oldTop - 1;
+          state.popped = { index: oldTop, value: poppedVal, decremented: true };
+        })
+      ]);
+    }
+
+    function startDisplay() {
+      const topAtStart = state.top;
+      const arrSnapshot = clone(state.arr);
+
+      if (topAtStart === -1) {
+        begin([
+          makeStep(30, 'Display stack', '<code>top == -1</code> is <strong>true</strong> because the stack currently holds zero elements.', () => {
+            state.localX = null;
+            state.iterI = null;
+            state.popped = null;
+            state.alert = { title: 'Empty Stack', body: 'top == -1', sub: 'Nothing to iterate over from top down to 0.' };
+            state.output = '';
+          }),
+          makeStep(31, 'Display stack', 'The supplied program prints <code>Empty</code>.', () => setOutput('Empty'))
+        ]);
+        return;
+      }
+
+      const steps = [
+        makeStep(30, 'Display stack', `<code>top == -1</code> is false (<code>top</code> is <code>${topAtStart}</code>), so execution enters the <code>else</code> block.`, () => {
+          state.localX = null;
+          state.iterI = null;
+          state.popped = null;
+          state.alert = null;
+          state.output = '';
+        }),
+        makeStep(33, 'Display stack', `<strong>Loop start:</strong> <code>i = top</code> sets <code>i = ${topAtStart}</code>, and <code>i &gt;= 0</code> is true.`, () => {
+          state.iterI = topAtStart;
+        })
+      ];
+
+      for (let i = topAtStart; i >= 0; i--) {
+        const val = arrSnapshot[i];
+        steps.push(makeStep(34, 'Display stack', `<code>printf("%d\\n", s[${i}])</code> prints <strong>${escapeHTML(val)}</strong> followed by a newline.`, () => {
+          setOutput(`${val}\n`, true);
+        }));
+        const nextI = i - 1;
+        steps.push(makeStep(33, 'Display stack', nextI >= 0 ? `<code>i--</code> moves <code>i</code> down to <code>${nextI}</code>. Since <code>${nextI} &gt;= 0</code> is true, the loop continues.` : '<code>i--</code> sets <code>i = -1</code>. Since <code>-1 &gt;= 0</code> is false, the <code>for</code> loop ends.', () => {
+          state.iterI = nextI;
+        }));
+      }
+
+      begin(steps);
+    }
+
+    function startExit() {
+      begin([
+        makeStep(49, 'Exit program', '<code>return 0;</code> ends <code>main()</code> cleanly. Menu controls are disabled until <strong>Clear stack</strong> restarts this visualizer.', () => {
+          state.running = false;
+          state.localX = null;
+          state.iterI = null;
+          state.popped = null;
+          state.alert = null;
+          setOutput('Program returned 0 (exited).');
+        })
+      ]);
+    }
+
+    function clearStack() {
+      stopAutoplay();
+      Object.assign(state, {
+        arr: makeEmptyArray(),
+        top: -1,
+        localX: null,
+        iterI: null,
+        targetIdx: null,
+        changedIdx: null,
+        popped: null,
+        alert: null,
+        running: true,
+        steps: [],
+        stepIndex: -1,
+        previousSnapshots: [],
+        output: ''
+      });
+      $('operationText').textContent = 'Stack cleared: top = -1.';
+      $('explanation').innerHTML = '<strong>Program start state:</strong> this matches <code>int s[MAX], top = -1;</code> in the supplied C program. Push a value to begin filling from <code>s[0]</code>.';
+      render();
+      toast('Stack cleared: top = -1.');
+    }
+
+    function loadSample() {
+      stopAutoplay();
+      Object.assign(state, {
+        arr: sampleArray(),
+        top: sampleValues.length - 1,
+        localX: null,
+        iterI: null,
+        targetIdx: null,
+        changedIdx: null,
+        popped: null,
+        alert: null,
+        running: true,
+        steps: [],
+        stepIndex: -1,
+        previousSnapshots: [],
+        output: ''
+      });
+      $('operationText').textContent = 'Sample stack loaded: 10, 20, 30 (top = 2).';
+      $('explanation').innerHTML = '<strong>Sample stack:</strong> illustrates pushing <code>10</code>, <code>20</code>, and <code>30</code> into <code>s[0..2]</code> with <code>top = 2</code>. Try <strong>Pop</strong> or <strong>Display</strong> to see LIFO order.';
+      render();
+      toast('Loaded sample stack: 10, 20, 30.');
+    }
+
+    function fillFull() {
+      stopAutoplay();
+      const arr = Array.from({ length: MAX }, (_, i) => (i + 1) * 10);
+      Object.assign(state, {
+        arr,
+        top: MAX - 1,
+        localX: null,
+        iterI: null,
+        targetIdx: null,
+        changedIdx: null,
+        popped: null,
+        alert: null,
+        running: true,
+        steps: [],
+        stepIndex: -1,
+        previousSnapshots: [],
+        output: ''
+      });
+      $('operationText').textContent = 'Stack filled: 10..100 (top = 9 = MAX - 1).';
+      $('explanation').innerHTML = '<strong>Full stack:</strong> all <code>10</code> slots <code>s[0..9]</code> are filled (<code>top == MAX - 1</code>). Click <strong>1. Push</strong> to step through the <code>Overflow</code> check!';
+      render();
+      toast('Filled all 10 stack slots (top = 9).');
+    }
+
+    $('pushBtn').addEventListener('click', startPush);
+    $('popBtn').addEventListener('click', startPop);
+    $('displayBtn').addEventListener('click', startDisplay);
+    $('exitBtn').addEventListener('click', startExit);
+    $('sampleBtn').addEventListener('click', loadSample);
+    $('fillBtn').addEventListener('click', fillFull);
+    $('resetBtn').addEventListener('click', clearStack);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('valueInput').addEventListener('keydown', (event) => { if (event.key === 'Enter') startPush(); });
+    render();
+  </script>
+</body>
+</html>

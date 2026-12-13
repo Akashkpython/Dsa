@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binary Search Tree (BST) — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.tree-svg-wrap { border: 1px solid #263c65; border-radius: 12px; background: #091122; overflow-x: auto; padding: .35rem; }
+.trav-grid { display: grid; gap: .45rem; }
+.trav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .42rem .6rem; border-radius: 9px; background: #0b1428; border: 1px solid #283f6a; font: 700 .78rem ui-monospace, Consolas, monospace; }
+.trav-lbl { min-width: 82px; color: var(--muted); text-transform: uppercase; font-size: .7rem; }
+.trav-lbl.act { color: var(--cyan); }
+.trav-chip { padding: .16rem .45rem; border-radius: 6px; background: #14264a; border: 1px solid #3f6099; color: #eef4ff; }
+.trav-chip.green { border-color: var(--green); background: #112f28; color: var(--green); }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">08_Trees • Program 37</span>
+        </div>
+        <h1><span>C</span> Binary Search Tree Visualizer</h1>
+        <p class="subtitle">Builds a Binary Search Tree node by node via recursive <code>insert()</code> and prints its sorted contents via in-order <code>display()</code>.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">struct Node *insert(root, val)</span></div>
+        <div class="controls">
+
+          <label class="input-wrap">Values <input id="arrInput" type="text" class="wide" value="50, 30, 70, 20, 40, 60, 80"></label>
+          <button id="runBtn">▶ Trace BST Build &amp; Display</button>
+          <button id="sampleBtn" class="secondary">Sample</button>
+          <button id="skewBtn" class="secondary">Skewed test (10,20,30,40)</button>
+          <button id="resetBtn" class="secondary">Reset</button>
+        
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Ready: click Trace to build BST.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Dynamic Binary Search Tree (SVG)</span>
+          
+          <div style="display:grid;gap:.8rem;">
+            <div class="tree-svg-wrap"><svg id="treeSvg" viewBox="0 0 660 240" width="100%" style="min-width:460px;height:auto;display:block;"></svg></div>
+            <div id="stagingBox" class="staging-box"></div>
+          </div>
+        
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Click Trace BST Build & Display to begin.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>Cyan node</b> is the node currently compared or printed.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>Amber path</b> traces the comparison path down the BST.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>Green node</b> is inserted leaf or visited in <code>display()</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--muted)"></span><b>Left &lt; Node &lt;= Right</b> invariant maintained by C code.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 37. Write a C program to create a binary search tree and display the content of each node.",
+  "#include <stdio.h>",
+  "#include <stdlib.h>",
+  "",
+  "struct Node {",
+  "    int data;",
+  "    struct Node *left, *right;",
+  "};",
+  "",
+  "struct Node *insert(struct Node *root, int value) {",
+  "    if (root == NULL) {",
+  "        root = malloc(sizeof(struct Node));",
+  "        root->data = value;",
+  "        root->left = root->right = NULL;",
+  "    } else if (value < root->data)",
+  "        root->left = insert(root->left, value);",
+  "    else",
+  "        root->right = insert(root->right, value);",
+  "    return root;",
+  "}",
+  "",
+  "void display(struct Node *root) {",
+  "    if (root != NULL) {",
+  "        display(root->left);",
+  "        printf(\"%d \", root->data);",
+  "        display(root->right);",
+  "    }",
+  "}",
+  "",
+  "int main() {",
+  "    struct Node *root = NULL;",
+  "    int n, i, value;",
+  "    printf(\"Enter number of nodes: \");",
+  "    scanf(\"%d\", &n);",
+  "    printf(\"Enter node values: \");",
+  "    for (i = 0; i < n; i++) {",
+  "        scanf(\"%d\", &value);",
+  "        root = insert(root, value);",
+  "    }",
+  "    printf(\"BST contents: \");",
+  "    display(root);",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const L = {"malloc": 12, "goL": 15, "goR": 18, "disp_pr": 25, "scanf": 34, "ins_call": 38, "hdr": 40, "ret": 42};
+    const MODE = 'bst';
+    const DEFAULT_ARR = [50, 30, 70, 20, 40, 60, 80];
+
+    function parseValues(defArr) {
+      const nums = String($('arrInput').value || '').split(/[\s,]+/).filter(Boolean).map(x => parseInt(x, 10)).filter(x => !Number.isNaN(x));
+      if (nums.length < 1) { $('arrInput').value = defArr.join(', '); return [...defArr]; }
+      const clipped = nums.slice(0, 9);
+      if (nums.length > 9) toast('Clamped to 9 nodes so the SVG tree fits clearly.');
+      return clipped;
+    }
+    function layoutBST(root) {
+      if (!root) return { nodes: [], edges: [] };
+      const nodes = [], edges = [];
+      // Recursive inorder x-coordinate ensures no horizontal overlap regardless of tree shape
+      let order = 0;
+      let maxD = 0;
+      function inorderX(nd, depth) {
+        if (!nd) return;
+        maxD = Math.max(maxD, depth);
+        inorderX(nd.left, depth + 1);
+        nd.order = order++;
+        nd.depth = depth;
+        inorderX(nd.right, depth + 1);
+      }
+      inorderX(root, 0);
+      const count = Math.max(1, order);
+      const svgW = 660;
+      const margin = 44;
+      const stepX = count > 1 ? (svgW - margin * 2) / (count - 1) : 0;
+      const rowH = Math.min(54, Math.max(38, Math.floor(210 / Math.max(1, maxD + 1))));
+      function collect(nd) {
+        if (!nd) return;
+        nd.px = count === 1 ? svgW / 2 : margin + nd.order * stepX;
+        nd.py = 34 + nd.depth * rowH;
+        nodes.push(nd);
+        if (nd.left) { collect(nd.left); edges.push({ from: nd, to: nd.left, dir: 'L' }); }
+        if (nd.right) { collect(nd.right); edges.push({ from: nd, to: nd.right, dir: 'R' }); }
+      }
+      collect(root);
+      return { nodes, edges };
+    }
+    function renderBSTSvg(svgEl, root, activeId, pathIds, greenIds) {
+      if (!root) {
+        svgEl.innerHTML = '<text x="330" y="120" text-anchor="middle" fill="#8296c2" font-family="ui-monospace,Consolas,monospace" font-size="13">root == NULL (empty BST)</text>';
+        return;
+      }
+      const { nodes, edges } = layoutBST(root);
+      let out = '';
+      edges.forEach(e => {
+        const hi = pathIds.includes(e.to.id);
+        out += `<line x1="${e.from.px}" y1="${e.from.py}" x2="${e.to.px}" y2="${e.to.py}" stroke="${hi ? '#ffd166' : '#355080'}" stroke-width="${hi ? 2.6 : 1.8}" />`;
+      });
+      nodes.forEach(nd => {
+        const isAct = nd.id === activeId;
+        const isGreen = greenIds.includes(nd.id);
+        const isPath = pathIds.includes(nd.id);
+        const fill = isAct ? '#15406b' : isGreen ? '#123a2e' : isPath ? '#2b2615' : '#122142';
+        const stroke = isAct ? '#55d7ff' : isGreen ? '#62e6a7' : isPath ? '#ffd166' : '#4f72b0';
+        out += `<g>
+          <circle cx="${nd.px}" cy="${nd.py}" r="18" fill="${fill}" stroke="${stroke}" stroke-width="2.4" />
+          <text x="${nd.px}" y="${nd.py + 4}" text-anchor="middle" fill="#fff" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="800">${nd.data}</text>
+        </g>`;
+      });
+      svgEl.innerHTML = out;
+    }
+
+    const state = {
+      inputVals: [...DEFAULT_ARR], a: [...DEFAULT_ARR], aIndex: 0, root: null,
+      activeId: null, pathIds: [], greenIds: [], activeTrav: null,
+      preList: [], inList: [], postList: [],
+      staging: null, phase: 'ready', output: '',
+      operationText: 'Ready to trace.', explanation: 'Click Trace to insert nodes step-by-step and run traversal.',
+      steps: [], stepIndex: -1, snapshots: [], autoplay: null
+    };
+    function snapshot() {
+      return clone({
+        inputVals: state.inputVals, a: state.a, aIndex: state.aIndex, root: state.root,
+        activeId: state.activeId, pathIds: state.pathIds, greenIds: state.greenIds, activeTrav: state.activeTrav,
+        preList: state.preList, inList: state.inList, postList: state.postList,
+        staging: state.staging, phase: state.phase, output: state.output,
+        operationText: state.operationText, explanation: state.explanation
+      });
+    }
+    function render() {
+      renderBSTSvg($('treeSvg'), state.root, state.activeId, state.pathIds, state.greenIds);
+      if (MODE === 'traversals') {
+        const fillChips = (id, list, isGreen) => {
+          const el = $(id);
+          const lbl = id === 'preRow' ? 'Preorder' : id === 'inRow' ? 'Inorder' : 'Postorder';
+          const actCls = state.activeTrav === lbl.toLowerCase() ? 'act' : '';
+          el.innerHTML = `<span class="trav-lbl ${actCls}">${lbl}</span>` + (list.length ? list.map(v => `<span class="trav-chip ${isGreen ? 'green' : ''}">${v}</span>`).join('') : '<span style="color:#6379a6;">waiting...</span>');
+        };
+        fillChips('preRow', state.preList, false);
+        fillChips('inRow', state.inList, true);
+        fillChips('postRow', state.postList, false);
+      } else if (MODE === 'treesort') {
+        const row = $('arrRow'); row.innerHTML = '';
+        state.a.forEach((v, idx) => {
+          const written = idx < state.aIndex;
+          const cell = document.createElement('div');
+          cell.className = 'arr-cell filled ' + (written ? 'is-green' : idx === state.aIndex && state.phase === 'sorting' ? 'is-amber' : '');
+          cell.innerHTML = `<span class="arr-idx">a[${idx}]</span><span class="arr-val">${v}</span><span class="arr-flag">${written ? 'sorted' : idx === state.aIndex && state.phase === 'sorting' ? '*index' : ''}</span>`;
+          row.appendChild(cell);
+        });
+      }
+      const stg = $('stagingBox'); stg.className = 'staging-box';
+      if (state.staging) {
+        stg.classList.add(state.staging.cls);
+        stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`;
+      } else {
+        stg.innerHTML = `<div class="staging-title">BST Comparison &amp; Traversal</div><div class="staging-body">root = ${state.root ? state.root.data : 'NULL'}</div><div class="staging-sub">Values smaller than node branch <code>left</code>; greater-or-equal branch <code>right</code>.</div>`;
+      }
+      let varsHtml = `<span class="variable"><b>n</b>=${state.inputVals.length}</span><span class="variable head"><b>root</b>=${state.root ? state.root.data : 'NULL'}</span>`;
+      if (MODE === 'treesort') varsHtml += `<span class="variable new"><b>*index</b>=${state.aIndex}</span>`;
+      $('varBoard').innerHTML = varsHtml;
+      $('operationText').textContent = state.operationText;
+      $('explanation').innerHTML = state.explanation;
+      $('output').textContent = state.output || 'Program output will appear here.';
+      $('runStatus').textContent = state.phase === 'done' ? '● return 0' : state.steps.length ? '● running' : '● ready';
+      $('runStatus').classList.toggle('stopped', state.phase === 'done');
+      syncCodeHighlight(state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0);
+      const hasOps = state.steps.length > 0, hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext; $('previousBtn').disabled = state.stepIndex < 0; $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Click Trace to start';
+    }
+    function buildSteps(vals) {
+      const steps = [], n = vals.length;
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      steps.push(makeStep(L.scanf, `Read n = ${n} values: [${vals.join(', ')}]`,
+        `Starts with empty BST <code>root = NULL</code>.`,
+        () => {
+          state.inputVals = [...vals]; state.a = [...vals]; state.aIndex = 0; state.root = null;
+          state.activeId = null; state.pathIds = []; state.greenIds = []; state.activeTrav = null;
+          state.preList = []; state.inList = []; state.postList = []; state.phase = 'inserting';
+          state.output = MODE === 'treesort'
+            ? `Enter number of elements: ${n}\nEnter elements: ${vals.join(' ')}\n`
+            : `Enter number of nodes: ${n}\nEnter node values: ${vals.join(' ')}\n`;
+          state.staging = null;
+        }));
+
+      let idCounter = 1;
+      let simRoot = null;
+      function insertTrace(val) {
+        const path = [];
+        function rec(node, attachParent, side) {
+          if (!node) {
+            const created = { id: 'nd' + (idCounter++), data: val, left: null, right: null };
+            if (!attachParent) simRoot = created;
+            else attachParent[side] = created;
+            const snapTree = clone(simRoot);
+            const snapPath = [...path, created.id];
+            steps.push(makeStep(L.malloc, `root == NULL -> malloc Node(${val})`,
+              `Reached empty <code>NULL</code> slot; allocates leaf node <strong>${val}</strong>.`,
+              () => {
+                state.root = snapTree; state.activeId = created.id; state.pathIds = snapPath;
+                state.staging = { cls: 'active-done', title: `Inserted ${val}`, body: `Node(${val}) attached`, sub: attachParent ? `${val} placed as ${side} child of ${attachParent.data}.` : 'Created root of BST!' };
+              }));
+            return;
+          }
+          path.push(node.id);
+          const goLeft = val < node.data;
+          const snapPath = [...path];
+          steps.push(makeStep(goLeft ? L.goL : L.goR,
+            `Compare ${val} vs ${node.data} -> go ${goLeft ? 'left' : 'right'}`,
+            `<code>${val} &lt; ${node.data}</code> is <strong>${goLeft}</strong>, recursing into <code>root->${goLeft ? 'left' : 'right'}</code>.`,
+            () => {
+              state.activeId = node.id; state.pathIds = snapPath;
+              state.staging = { cls: 'active-cyan', title: `Inserting ${val}`, body: `${val} ${goLeft ? '<' : '>='} ${node.data} → ${goLeft ? 'left' : 'right'}`, sub: 'Walking down BST.' };
+            }));
+          rec(goLeft ? node.left : node.right, node, goLeft ? 'left' : 'right');
+        }
+        rec(simRoot, null, null);
+      }
+
+      vals.forEach((v, idx) => {
+        steps.push(makeStep(L.ins_call, `Loop i = ${idx}: insert(root, ${v})`, `Inserts <code>${v}</code> into the BST.`, () => { state.pathIds = []; }));
+        insertTrace(v);
+      });
+
+      if (MODE === 'bst') {
+        steps.push(makeStep(L.hdr, 'Print "BST contents: "', 'Runs inorder traversal <code>display(root)</code> (sorted ascending order).', () => {
+          state.pathIds = []; state.activeId = null; appendOut('BST contents: ');
+        }));
+        function inorderPrint(nd) {
+          if (!nd) return;
+          inorderPrint(nd.left);
+          steps.push(makeStep(L.disp_pr, `display(): visit & print ${nd.data}`, `Visits left subtree first, then prints <strong>${nd.data}</strong>, then right subtree.`, () => {
+            state.activeId = nd.id; if (!state.greenIds.includes(nd.id)) state.greenIds.push(nd.id);
+            appendOut(`${nd.data} `);
+          }));
+          inorderPrint(nd.right);
+        }
+        inorderPrint(simRoot);
+      } else if (MODE === 'traversals') {
+        function trav(kind, nd) {
+          if (!nd) return;
+          const visit = () => {
+            const lineKey = kind === 'preorder' ? L.pre_pr : kind === 'inorder' ? L.in_pr : L.post_pr;
+            steps.push(makeStep(lineKey, `${kind}(): visit ${nd.data}`, `Outputs <strong>${nd.data}</strong> during <code>${kind}(root)</code>.`, () => {
+              state.activeTrav = kind; state.activeId = nd.id;
+              if (!state.greenIds.includes(nd.id)) state.greenIds.push(nd.id);
+              if (kind === 'preorder') state.preList.push(nd.data);
+              else if (kind === 'inorder') state.inList.push(nd.data);
+              else state.postList.push(nd.data);
+              appendOut(`${nd.data} `);
+            }));
+          };
+          if (kind === 'preorder') { visit(); trav(kind, nd.left); trav(kind, nd.right); }
+          else if (kind === 'inorder') { trav(kind, nd.left); visit(); trav(kind, nd.right); }
+          else { trav(kind, nd.left); trav(kind, nd.right); visit(); }
+        }
+        steps.push(makeStep(L.pre_hdr, 'Start Preorder (Node -> Left -> Right)', 'Prints label before recursing left and right.', () => { state.greenIds = []; appendOut('Preorder: '); }));
+        trav('preorder', simRoot);
+        steps.push(makeStep(L.in_hdr, 'Start Inorder (Left -> Node -> Right)', 'Prints BST elements in sorted ascending order!', () => { state.greenIds = []; appendOut('\nInorder: '); }));
+        trav('inorder', simRoot);
+        steps.push(makeStep(L.post_hdr, 'Start Postorder (Left -> Right -> Node)', 'Processes children before printing parent node.', () => { state.greenIds = []; appendOut('\nPostorder: '); }));
+        trav('postorder', simRoot);
+      } else if (MODE === 'treesort') {
+        steps.push(makeStep(L.ts_call, 'Call treeSort(root, a, &index) with index = 0',
+          'In-order traversal writes every node value back into <code>a[(*index)++]</code> in sorted ascending order.',
+          () => { state.phase = 'sorting'; state.pathIds = []; state.activeId = null; state.aIndex = 0; }));
+        let idxRef = 0;
+        const outArr = [...vals];
+        function ts(nd) {
+          if (!nd) return;
+          ts(nd.left);
+          const targetIdx = idxRef++;
+          outArr[targetIdx] = nd.data;
+          const snapOut = [...outArr], newIdx = idxRef;
+          steps.push(makeStep(L.ts_write, `a[${targetIdx}] = ${nd.data} (index becomes ${newIdx})`,
+            `In-order visit of <strong>${nd.data}</strong> writes into <code>a[${targetIdx}]</code> and increments <code>*index</code> to <code>${newIdx}</code>.`,
+            () => {
+              state.activeId = nd.id; if (!state.greenIds.includes(nd.id)) state.greenIds.push(nd.id);
+              state.a = snapOut; state.aIndex = newIdx;
+              state.staging = { cls: 'active-done', title: `Write back to a[${targetIdx}]`, body: `a[${targetIdx}] = ${nd.data}`, sub: `*index incremented to ${newIdx}.` };
+            }));
+          ts(nd.right);
+        }
+        ts(simRoot);
+        steps.push(makeStep(L.print, `Sorted array: ${outArr.join(' ')}`, 'All elements printed from sorted array <code>a[]</code>.', () => {
+          appendOut(`Sorted array: ${outArr.join(' ')}\n`);
+        }));
+      }
+      steps.push(makeStep(L.ret, 'return 0', 'Program ends cleanly.', () => { state.phase = 'done'; state.activeId = null; }));
+      return steps;
+    }
+    function resetState() {
+      stopAutoplay();
+      const vals = parseValues(DEFAULT_ARR);
+      Object.assign(state, {
+        inputVals: [...vals], a: [...vals], aIndex: 0, root: null, activeId: null, pathIds: [], greenIds: [], activeTrav: null,
+        preList: [], inList: [], postList: [], staging: null, phase: 'ready', output: '',
+        steps: [], stepIndex: -1, snapshots: [],
+        operationText: 'Ready: click Trace to build BST.',
+        explanation: '<strong>Ready:</strong> click <strong>Trace</strong> to insert elements into the BST and run the algorithm.'
+      });
+      render();
+    }
+    
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 850;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+    function beginSteps(steps) {
+      stopAutoplay();
+      state.steps = steps;
+      state.stepIndex = -1;
+      state.snapshots = [];
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op;
+      state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Tree execution complete.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      Object.assign(state, clone(state.snapshots.pop()));
+      state.stepIndex--;
+      render();
+    }
+
+        $('runBtn').addEventListener('click', () => beginSteps(buildSteps(parseValues(DEFAULT_ARR))));
+        $('skewBtn').addEventListener('click', () => { $('arrInput').value = '10, 20, 30, 40, 50'; beginSteps(buildSteps([10, 20, 30, 40, 50])); });
+        $('sampleBtn').addEventListener('click', () => { $('arrInput').value = DEFAULT_ARR.join(', '); resetState(); });
+        $('resetBtn').addEventListener('click', resetState);
+        $('nextBtn').addEventListener('click', nextStep);
+        $('previousBtn').addEventListener('click', previousStep);
+        $('playBtn').addEventListener('click', toggleAutoplay);
+        resetState();
+        
+  </script>
+</body>
+</html>

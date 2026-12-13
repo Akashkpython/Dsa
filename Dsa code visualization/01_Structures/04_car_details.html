@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Car Details (10 Cars) — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.struct-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: .65rem;
+}
+.struct-card {
+  border: 1px dashed #324972;
+  border-radius: 11px;
+  background: #0c1528;
+  padding: .65rem .72rem;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.struct-card.filled { border-style: solid; border-color: #42649d; background: #111f3c; }
+.struct-card.is-active { border-style: solid; border-color: var(--cyan); background: #122a4e; box-shadow: 0 0 0 2px #55d7ff2d; }
+.struct-card.is-write { border-style: solid; border-color: var(--amber); background: #22231c; }
+.struct-card.is-done { border-style: solid; border-color: var(--green); background: #0f2726; }
+.sc-head { display: flex; justify-content: space-between; align-items: center; gap: .4rem; margin-bottom: .45rem; font: 800 .75rem ui-monospace, Consolas, monospace; color: var(--muted); }
+.sc-tag { font-size: .66rem; padding: .12rem .42rem; border-radius: 999px; background: #182b4d; color: var(--cyan); }
+.struct-card.is-write .sc-tag { background: #362e14; color: var(--amber); }
+.struct-card.is-done .sc-tag { background: #12362d; color: var(--green); }
+.field-list { display: grid; gap: .25rem; }
+.field-row {
+  display: flex; justify-content: space-between; align-items: center; gap: .4rem;
+  padding: .22rem .38rem; border-radius: 6px; background: #091224;
+  font: .75rem ui-monospace, Consolas, monospace;
+}
+.field-row.hi-amber { background: #2c2814; color: var(--amber); }
+.field-row.hi-cyan { background: #133152; color: var(--cyan); }
+.field-row.hi-green { background: #113228; color: var(--green); }
+.fk { color: #7f95c2; }
+.fv { color: var(--ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
+.field-row.hi-amber .fv { color: var(--amber); }
+.field-row.hi-cyan .fv { color: var(--cyan); }
+.field-row.hi-green .fv { color: var(--green); }
+.editor-drawer {
+  margin-top: .7rem; padding: .75rem; border-radius: 12px;
+  background: #0a1224; border: 1px solid #2b426b; display: none;
+}
+.editor-drawer.open { display: block; }
+.editor-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+.editor-table th { text-align: left; color: var(--muted); padding: .28rem .35rem; border-bottom: 1px solid #273c63; }
+.editor-table td { padding: .25rem .3rem; }
+.editor-table input { width: 100%; padding: .34rem .42rem; font-size: .78rem; }
+.mem-split { display: grid; gap: .85rem; }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">01_Structures • Program 04</span>
+        </div>
+        <h1><span>C</span> Car Details Visualizer</h1>
+        <p class="subtitle">Demonstrates accepting and displaying 10 <code>struct Car</code> records stored sequentially in <code>c[0..9]</code>.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">struct Car c[10]</span></div>
+        <div class="controls">
+
+          <button id="runBtn">▶ Trace 10 Cars</button>
+          <button id="toggleEditBtn" class="secondary">Edit 10 cars</button>
+          <button id="sampleBtn" class="secondary">Load sample (10)</button>
+          <button id="resetBtn" class="secondary">Reset</button>
+    
+        </div>
+
+        <div id="editorDrawer" class="editor-drawer">
+          <div class="sub-heading"><span>Editable scanf("%19s %29s %29s %f") inputs</span></div>
+          <div style="overflow-x:auto;">
+            <table class="editor-table">
+              <thead><tr><th>i</th><th>Reg Number</th><th>Company</th><th>Model</th><th>Price</th></tr></thead>
+              <tbody id="editorBody"></tbody>
+            </table>
+          </div>
+        </div>
+    
+        <div class="operation"><small>Current operation</small><strong id="operationText">Ready: 10 car records queued for c[0..9].</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Struct array: c[0..9]</span>
+          
+          <div class="mem-split">
+            <div>
+              <div class="sub-heading"><span>Fixed array struct Car c[10]</span><span>number[20], company[30], model[30], price</span></div>
+              <div id="structGrid" class="struct-grid"></div>
+            </div>
+            <div id="stagingBox" class="staging-box"></div>
+          </div>
+    
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Click Trace 10 Cars to begin.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>Amber</b> marks current <code>scanf</code> write into <code>c[i]</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>Cyan</b> shows header transition to display loop.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>Green</b> highlights printed row <code>c[i]</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--muted)"></span><b>Dashed</b> slot is empty before iteration <code>i</code>.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 4. Write a C program to accept and display the details of 10 Cars using structure.",
+  "#include <stdio.h>",
+  "",
+  "struct Car {",
+  "    char number[20];",
+  "    char company[30];",
+  "    char model[30];",
+  "    float price;",
+  "};",
+  "",
+  "int main() {",
+  "    struct Car c[10];",
+  "    int i;",
+  "",
+  "    for (i = 0; i < 10; i++) {",
+  "        printf(\"Enter car number, company, model and price: \");",
+  "        scanf(\"%19s %29s %29s %f\", c[i].number, c[i].company, c[i].model, &c[i].price);",
+  "    }",
+  "",
+  "    printf(\"\\nCAR DETAILS\\n\");",
+  "    printf(\"Number\\tCompany\\tModel\\tPrice\\n\");",
+  "    for (i = 0; i < 10; i++)",
+  "        printf(\"%s\\t%s\\t%s\\t%.2f\\n\", c[i].number, c[i].company, c[i].model, c[i].price);",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const L = {"decl": 12, "scanf": 17, "hdr": 20, "row": 17, "ret": 24};
+    const DEFAULT_INPUTS = [{"number": "KA01AB101", "company": "Toyota", "model": "Camry", "price": 3250000}, {"number": "KA02CD202", "company": "Honda", "model": "Civic", "price": 1950000}, {"number": "KA03EF303", "company": "Hyundai", "model": "Creta", "price": 1620000}, {"number": "KA04GH404", "company": "Tata", "model": "Nexon", "price": 1240000}, {"number": "KA05IJ505", "company": "Suzuki", "model": "Swift", "price": 840000}, {"number": "MH01KL606", "company": "Kia", "model": "Seltos", "price": 1750000}, {"number": "DL01MN707", "company": "Skoda", "model": "Slavia", "price": 1580000}, {"number": "TN09OP808", "company": "MG", "model": "Hector", "price": 1980000}, {"number": "KL07QR909", "company": "Mahindra", "model": "XUV700", "price": 2150000}, {"number": "AP03ST010", "company": "VW", "model": "Virtus", "price": 1640000}];
+    let inputs = clone(DEFAULT_INPUTS);
+
+    const state = {
+      i: null, slots: [], activeIdx: null, cardMode: null, staging: null,
+      phase: 'ready', output: '',
+      operationText: 'Ready: 10 car records queued for c[0..9].',
+      explanation: '<strong>Ready to run:</strong> click <strong>Trace 10 Cars</strong> to trace reading and printing all 10 <code>struct Car</code> records.',
+      steps: [], stepIndex: -1, snapshots: [], autoplay: null
+    };
+    function snapshot() {
+      return clone({
+        i: state.i, slots: state.slots, activeIdx: state.activeIdx, cardMode: state.cardMode,
+        staging: state.staging, phase: state.phase, output: state.output,
+        operationText: state.operationText, explanation: state.explanation
+      });
+    }
+    function renderEditor() {
+      const tbody = $('editorBody');
+      tbody.innerHTML = '';
+      inputs.forEach((car, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${idx}</td>
+          <td><input type="text" data-k="number" data-idx="${idx}" value="${escapeHTML(car.number)}"></td>
+          <td><input type="text" data-k="company" data-idx="${idx}" value="${escapeHTML(car.company)}"></td>
+          <td><input type="text" data-k="model" data-idx="${idx}" value="${escapeHTML(car.model)}"></td>
+          <td><input type="number" step="10000" data-k="price" data-idx="${idx}" value="${car.price}"></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const k = e.target.dataset.k;
+          if (k === 'price') inputs[idx].price = Number(e.target.value) || 0;
+          else inputs[idx][k] = String(e.target.value).trim().replace(/\s+/g, '_') || 'Car';
+        });
+      });
+    }
+    function render() {
+      const grid = $('structGrid');
+      grid.innerHTML = '';
+      state.slots.forEach((slot, idx) => {
+        const isAct = state.activeIdx === idx;
+        const card = document.createElement('div');
+        card.className = [
+          'struct-card',
+          slot.filled ? 'filled' : '',
+          isAct && state.cardMode === 'write' ? 'is-write' : '',
+          isAct && state.cardMode === 'done' ? 'is-done' : ''
+        ].filter(Boolean).join(' ');
+        const tag = isAct ? (state.cardMode === 'write' ? 'scanf' : 'printed') : (slot.filled ? 'stored' : 'empty');
+        card.innerHTML = `
+          <div class="sc-head"><span>c[${idx}]</span><span class="sc-tag">${tag}</span></div>
+          <div class="field-list">
+            <div class="field-row ${isAct && state.cardMode === 'write' ? 'hi-amber' : ''}"><span class="fk">.number</span><span class="fv">${slot.filled ? escapeHTML(slot.number) : '—'}</span></div>
+            <div class="field-row"><span class="fk">.company</span><span class="fv">${slot.filled ? escapeHTML(slot.company) : '—'}</span></div>
+            <div class="field-row"><span class="fk">.model</span><span class="fv">${slot.filled ? escapeHTML(slot.model) : '—'}</span></div>
+            <div class="field-row ${isAct && state.cardMode === 'done' ? 'hi-green' : ''}"><span class="fk">.price</span><span class="fv">${slot.filled ? Number(slot.price).toFixed(2) : '—'}</span></div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+      const stg = $('stagingBox');
+      stg.className = 'staging-box';
+      if (state.staging) {
+        stg.classList.add(state.staging.cls);
+        stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`;
+      } else {
+        stg.innerHTML = `<div class="staging-title">Active Car Record</div><div class="staging-body">Waiting for loop i = 0..9</div><div class="staging-sub">Reads 3 strings + 1 float into <code>c[i]</code> during input phase, then prints tab-separated rows.</div>`;
+      }
+      $('varBoard').innerHTML = `<span class="variable"><b>i</b> = ${state.i ?? '?'}</span><span class="variable head"><b>c[10]</b> = struct Car</span>`;
+      $('operationText').textContent = state.operationText;
+      $('explanation').innerHTML = state.explanation;
+      $('output').textContent = state.output || 'Program output will appear here.';
+      const pill = $('runStatus');
+      pill.textContent = state.phase === 'done' ? '● return 0' : state.steps.length ? '● executing main()' : '● program ready';
+      pill.classList.toggle('stopped', state.phase === 'done');
+      syncCodeHighlight(state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0);
+      updateControls();
+    }
+    function updateControls() {
+      const hasOps = state.steps.length > 0;
+      const hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Click "Trace 10 Cars" to begin';
+    }
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 850;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+    function buildSteps() {
+      const data = clone(inputs);
+      const steps = [];
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      steps.push(makeStep(L.decl, 'Declare struct Car c[10] and index i',
+        'Allocates contiguous space for 10 <code>struct Car</code> structs.',
+        () => {
+          state.i = null;
+          state.slots = data.map(() => ({ filled: false, number: '', company: '', model: '', price: 0 }));
+          state.activeIdx = null; state.phase = 'running'; state.output = ''; state.staging = null;
+        }));
+      for (let idx = 0; idx < 10; idx++) {
+        const car = data[idx];
+        steps.push(makeStep(L.scanf, `Input i = ${idx}: scanf c[${idx}] (${car.number} ${car.model})`,
+          `Reads <code>number="${escapeHTML(car.number)}"</code>, <code>company="${escapeHTML(car.company)}"</code>, <code>model="${escapeHTML(car.model)}"</code>, <code>price=${Number(car.price).toFixed(2)}</code>.`,
+          () => {
+            state.i = idx; state.activeIdx = idx; state.cardMode = 'write';
+            state.slots[idx] = { filled: true, number: car.number, company: car.company, model: car.model, price: car.price };
+            state.staging = { cls: 'active-push', title: `scanf -> c[${idx}]`, body: `${car.number} ${car.company} ${car.model} ${Number(car.price).toFixed(2)}`, sub: 'Struct slot ' + idx + ' filled' };
+            appendOut(`Enter car number, company, model and price: ${car.number} ${car.company} ${car.model} ${car.price}\n`);
+          }));
+      }
+      steps.push(makeStep(L.hdr, 'Print CAR DETAILS header',
+        'Prints the report header and column names before dumping <code>c[0..9]</code>.',
+        () => {
+          state.i = 10; state.activeIdx = null;
+          state.staging = { cls: 'active-cyan', title: 'Output Phase', body: 'Number\tCompany\tModel\tPrice', sub: 'Second loop i = 0..9 outputs each stored car.' };
+          appendOut('\nCAR DETAILS\nNumber\tCompany\tModel\tPrice\n');
+        }));
+      for (let idx = 0; idx < 10; idx++) {
+        const car = data[idx];
+        steps.push(makeStep(L.row, `Output i = ${idx}: print c[${idx}]`,
+          `Outputs tab-separated fields of <code>c[${idx}]</code> with 2-decimal price.`,
+          () => {
+            state.i = idx; state.activeIdx = idx; state.cardMode = 'done';
+            state.staging = { cls: 'active-done', title: `Printing c[${idx}]`, body: `${car.number}\t${car.company}\t${car.model}\t${Number(car.price).toFixed(2)}`, sub: 'Formatted with %.2f' };
+            appendOut(`${car.number}\t${car.company}\t${car.model}\t${Number(car.price).toFixed(2)}\n`);
+          }));
+      }
+      steps.push(makeStep(L.ret, 'return 0', 'All 10 cars displayed.', () => { state.phase = 'done'; state.activeIdx = null; }));
+      return steps;
+    }
+    function startSimulation() { stopAutoplay(); state.steps = buildSteps(); state.stepIndex = -1; state.snapshots = []; nextStep(); }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op; state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Car details finished.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay(); Object.assign(state, clone(state.snapshots.pop())); state.stepIndex--; render();
+    }
+    function resetState() {
+      stopAutoplay();
+      Object.assign(state, {
+        i: null, slots: inputs.map(() => ({ filled: false, number: '', company: '', model: '', price: 0 })),
+        activeIdx: null, cardMode: null, staging: null, phase: 'ready', output: '',
+        operationText: 'Ready: 10 car records queued for c[0..9].',
+        explanation: '<strong>Ready to run:</strong> click <strong>Trace 10 Cars</strong> to trace all 10 car records.',
+        steps: [], stepIndex: -1, snapshots: []
+      });
+      render();
+    }
+    $('runBtn').addEventListener('click', startSimulation);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('resetBtn').addEventListener('click', resetState);
+    $('sampleBtn').addEventListener('click', () => { inputs = clone(DEFAULT_INPUTS); renderEditor(); resetState(); toast('Restored 10 sample cars.'); });
+    $('toggleEditBtn').addEventListener('click', () => $('editorDrawer').classList.toggle('open'));
+    renderEditor(); resetState();
+    
+  </script>
+</body>
+</html>

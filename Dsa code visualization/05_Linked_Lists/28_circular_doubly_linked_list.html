@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circular Doubly Linked List — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.node-stage { display: flex; flex-direction: column; gap: .65rem; }
+.circ-svg-wrap { border: 1px solid #263c65; border-radius: 12px; background: #091122; overflow-x: auto; padding: .45rem; }
+.node-chain { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .35rem 0; }
+.ll-node {
+  min-width: 132px; border: 1px solid #44659e; border-radius: 11px;
+  background: #122142; padding: .46rem .58rem; transition: border-color .22s, background .22s;
+}
+.ll-node.is-head { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+.ll-node.is-last { border-color: var(--amber); box-shadow: 0 0 0 2px #ffd16626; }
+.ll-node.is-temp { border-color: var(--cyan); background: #132d53; }
+.ll-node.is-new { border-color: var(--violet); background: #211942; }
+.ll-node.is-free { border-color: var(--red); background: #2a1524; opacity: .78; }
+.ll-head { display: flex; justify-content: space-between; align-items: center; gap: .25rem; font: 700 .67rem ui-monospace, Consolas, monospace; color: var(--muted); border-bottom: 1px solid #2b426b; padding-bottom: .22rem; margin-bottom: .28rem; }
+.ll-ptrs { display: flex; flex-wrap: wrap; gap: .22rem; }
+.ll-val { font: 900 1.05rem ui-monospace, Consolas, monospace; color: #fff; text-align: center; padding: .15rem 0; }
+.ll-meta { font: 700 .67rem ui-monospace, Consolas, monospace; color: #89a2d1; text-align: center; }
+.ptr-pill { font: 900 .64rem ui-monospace, Consolas, monospace; padding: .12rem .34rem; border-radius: 5px; white-space: nowrap; }
+.ptr-pill.green { background: var(--green); color: #07121f; }
+.ptr-pill.amber { background: var(--amber); color: #07121f; }
+.ptr-pill.cyan { background: var(--cyan); color: #07121f; }
+.ptr-pill.violet { background: var(--violet); color: #fff; }
+.ptr-pill.red { background: var(--red); color: #07121f; }
+.ll-arrow { font: 900 1rem ui-monospace, Consolas, monospace; color: var(--cyan); }
+.ll-null { font: 800 .8rem ui-monospace, Consolas, monospace; color: var(--muted); padding: .35rem .6rem; border: 1px dashed #394e78; border-radius: 8px; }
+
+.bars-wrap {
+  display: flex; align-items: flex-end; gap: .45rem;
+  height: 155px; padding: .75rem .5rem .35rem;
+  border: 1px solid #253b64; border-radius: 12px; background: #091224;
+}
+.bar-col { flex: 1 1 0; min-width: 24px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: .25rem; }
+.bar-fill {
+  width: 100%; max-width: 52px; border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(180deg, #3c69b5, #25437c);
+  border: 1px solid #5985cf; transition: height .25s, background .2s, border-color .2s;
+  display: flex; align-items: flex-start; justify-content: center; padding-top: 3px;
+  font: 800 .72rem ui-monospace, Consolas, monospace; color: #eef5ff;
+}
+.bar-fill.is-cyan { background: linear-gradient(180deg, #55d7ff, #1b7ea6); border-color: #96ecff; color: #051320; }
+.bar-fill.is-amber { background: linear-gradient(180deg, #ffd166, #b5841d); border-color: #ffe399; color: #161004; }
+.bar-fill.is-green { background: linear-gradient(180deg, #62e6a7, #1f8a5b); border-color: #9bf2c7; color: #041b13; }
+.bar-fill.is-red { background: linear-gradient(180deg, #ff7894, #a32c48); border-color: #ffa3b7; color: #1f050d; }
+.bar-fill.is-violet { background: linear-gradient(180deg, #9874ff, #5436b5); border-color: #bda4ff; color: #fff; }
+.bar-fill.dim { opacity: .34; }
+.bar-idx { font: 700 .66rem ui-monospace, Consolas, monospace; color: #7e94c2; }
+.range-pill { display: inline-block; padding: .18rem .5rem; border-radius: 7px; background: #14223f; border: 1px solid #355080; font: 700 .74rem ui-monospace, Consolas, monospace; color: var(--cyan); margin: .15rem .25rem .15rem 0; }
+.range-pill.top { border-color: var(--amber); color: var(--amber); background: #262216; }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">05_Linked_Lists • Program 28</span>
+        </div>
+        <h1><span>C</span> Circular Doubly Linked List Visualizer</h1>
+        <p class="subtitle">Visualizes bidirectional circular pointers <code>prev</code> and <code>next</code> with O(1) left/right insertion and deletion via <code>head->prev</code>.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">struct Node *head = NULL</span></div>
+        <div class="controls">
+
+          <label class="input-wrap">Value <input id="valInput" type="number" value="40"></label>
+          <button id="ilBtn">1. Insert left</button>
+          <button id="irBtn">2. Insert right</button>
+          <button id="dlBtn" class="warning">3. Delete left</button>
+          <button id="drBtn" class="warning">4. Delete right</button>
+          <button id="dpBtn" class="secondary">5. Display</button>
+          <button id="exitBtn" class="danger">6. Exit</button>
+          <button id="sampleBtn" class="secondary">Sample (10,20,30)</button>
+          <button id="resetBtn" class="secondary">Clear</button>
+    
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Sample circular doubly list loaded: 10 <-> 20 <-> 30.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Circular doubly ring (prev <-> next)</span>
+          
+          <div class="node-stage">
+            <div class="sub-heading"><span>Circular Doubly Ring (head &lt;-&gt; ... &lt;-&gt; last = head->prev)</span><span id="ringNote">3 nodes</span></div>
+            <div class="circ-svg-wrap"><svg id="ringSvg" viewBox="0 0 680 175" width="100%" style="min-width:480px;height:auto;display:block;"></svg></div>
+            <div id="stagingBox" class="staging-box"></div>
+          </div>
+    
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Try Insert/Delete left or right to see O(1) pointer updates.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>head</b> points to first node; <code>head->prev</code> is last.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>last</b> wraps forward to <code>head</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>temp</b> traverses nodes clockwise in <code>display()</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--red)"></span><b>free(temp)</b> frees deleted node immediately.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 28. Write a C program to perform Insert-left, Insert-right, Delete-left and Delete-right functions using Circular Doubly linked list.",
+  "#include <stdio.h>",
+  "#include <stdlib.h>",
+  "",
+  "struct Node {",
+  "    int data;",
+  "    struct Node *prev, *next;",
+  "};",
+  "struct Node *head = NULL;",
+  "",
+  "void insertLeft(int value) {",
+  "    struct Node *newNode = malloc(sizeof(struct Node));",
+  "    struct Node *last;",
+  "    newNode->data = value;",
+  "    if (head == NULL) {",
+  "        head = newNode;",
+  "        newNode->next = newNode;",
+  "        newNode->prev = newNode;",
+  "    } else {",
+  "        last = head->prev;",
+  "        newNode->next = head;",
+  "        newNode->prev = last;",
+  "        last->next = newNode;",
+  "        head->prev = newNode;",
+  "        head = newNode;",
+  "    }",
+  "}",
+  "",
+  "void insertRight(int value) {",
+  "    struct Node *newNode = malloc(sizeof(struct Node));",
+  "    struct Node *last;",
+  "    newNode->data = value;",
+  "    if (head == NULL) {",
+  "        head = newNode;",
+  "        newNode->next = newNode;",
+  "        newNode->prev = newNode;",
+  "    } else {",
+  "        last = head->prev;",
+  "        newNode->next = head;",
+  "        newNode->prev = last;",
+  "        last->next = newNode;",
+  "        head->prev = newNode;",
+  "    }",
+  "}",
+  "",
+  "void deleteLeft() {",
+  "    struct Node *temp, *last;",
+  "    if (head == NULL) printf(\"List is empty\\n\");",
+  "    else {",
+  "        temp = head;",
+  "        printf(\"Deleted element: %d\\n\", temp->data);",
+  "        if (head->next == head) head = NULL;",
+  "        else {",
+  "            last = head->prev;",
+  "            head = head->next;",
+  "            head->prev = last;",
+  "            last->next = head;",
+  "        }",
+  "        free(temp);",
+  "    }",
+  "}",
+  "",
+  "void deleteRight() {",
+  "    struct Node *temp, *last;",
+  "    if (head == NULL) printf(\"List is empty\\n\");",
+  "    else {",
+  "        last = head->prev;",
+  "        temp = last;",
+  "        printf(\"Deleted element: %d\\n\", temp->data);",
+  "        if (head->next == head) head = NULL;",
+  "        else {",
+  "            last = last->prev;",
+  "            last->next = head;",
+  "            head->prev = last;",
+  "        }",
+  "        free(temp);",
+  "    }",
+  "}",
+  "",
+  "void display() {",
+  "    struct Node *temp;",
+  "    if (head == NULL) {",
+  "        printf(\"List is empty\\n\");",
+  "        return;",
+  "    }",
+  "    temp = head;",
+  "    do {",
+  "        printf(\"%d \", temp->data);",
+  "        temp = temp->next;",
+  "    } while (temp != head);",
+  "    printf(\"\\n\");",
+  "}",
+  "",
+  "int main() {",
+  "    int choice, value;",
+  "    do {",
+  "        printf(\"\\n1.Insert left  2.Insert right  3.Delete left  4.Delete right  5.Display  6.Exit\\nEnter choice: \");",
+  "        scanf(\"%d\", &choice);",
+  "        if (choice == 1 || choice == 2) {",
+  "            printf(\"Enter value: \");",
+  "            scanf(\"%d\", &value);",
+  "            if (choice == 1) insertLeft(value);",
+  "            else insertRight(value);",
+  "        } else if (choice == 3) deleteLeft();",
+  "        else if (choice == 4) deleteRight();",
+  "        else if (choice == 5) display();",
+  "    } while (choice != 6);",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const L = {"il_emp": 16, "il_move": 25, "ir_emp": 34, "ir_link": 42, "dl_emp": 48, "dl_adv": 55, "dl_free": 59, "dr_emp": 65, "dr_adv": 72, "dr_free": 76, "dp_emp": 83, "dp_pr": 88, "exit": 108};
+    let seqAddr = 0x430;
+    const nextAddr = () => { const a = '0x' + seqAddr.toString(16).toUpperCase(); seqAddr += 0x10; return a; };
+    const SAMPLE = [
+      { addr: '0x400', data: 10 },
+      { addr: '0x410', data: 20 },
+      { addr: '0x420', data: 30 }
+    ];
+    const state = {
+      nodes: clone(SAMPLE), tempIdx: null, lastIdx: 2, freeIdx: null, staging: null,
+      running: true, output: '', operationText: 'Sample circular doubly list loaded: 10 <-> 20 <-> 30.',
+      explanation: '<strong>Bidirectional circular ring:</strong> <code>head->prev</code> immediately gives <code>last</code> in O(1)! Both <code>deleteLeft()</code> and <code>deleteRight()</code> run in O(1) without walking.',
+      steps: [], stepIndex: -1, snapshots: [], autoplay: null
+    };
+    function snapshot() {
+      return clone({ nodes: state.nodes, tempIdx: state.tempIdx, lastIdx: state.lastIdx, freeIdx: state.freeIdx, staging: state.staging, running: state.running, output: state.output, operationText: state.operationText, explanation: state.explanation });
+    }
+    function render() {
+      const svg = $('ringSvg');
+      const items = state.nodes, n = items.length;
+      $('ringNote').textContent = n ? `${n} node(s) • head = ${items[0].addr} • last = head->prev = ${items[n-1].addr}` : 'head = NULL (empty)';
+      if (!n) {
+        svg.innerHTML = '<text x="340" y="88" text-anchor="middle" fill="#8296c2" font-family="ui-monospace,Consolas,monospace" font-size="14">head == NULL (Circular Doubly Linked List is empty)</text>';
+      } else {
+        const w = 104, h = 52, gap = 36;
+        const totalW = n * w + Math.max(0, n - 1) * gap;
+        const startX = Math.max(24, (680 - totalW) / 2);
+        const y = 52;
+        let out = '<defs><marker id="arC" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#55d7ff"/></marker><marker id="arG" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#62e6a7"/></marker><marker id="arA" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#ffd166"/></marker></defs>';
+        items.forEach((nd, i) => {
+          const x = startX + i * (w + gap);
+          const isHead = i === 0, isLast = i === n - 1, isT = i === state.tempIdx, isF = i === state.freeIdx;
+          const stroke = isF ? '#ff7894' : isT ? '#55d7ff' : isHead ? '#62e6a7' : isLast ? '#ffd166' : '#4b6ca3';
+          const fill = isF ? '#2a1524' : isT ? '#133157' : '#122142';
+          const pAddr = items[(i - 1 + n) % n].addr, nAddr = items[(i + 1) % n].addr;
+          if (i < n - 1) {
+            out += `<line x1="${x + w}" y1="${y + 18}" x2="${x + w + gap - 4}" y2="${y + 18}" stroke="#55d7ff" stroke-width="1.8" marker-end="url(#arC)" />`;
+            out += `<line x1="${x + w + gap}" y1="${y + 34}" x2="${x + w + 4}" y2="${y + 34}" stroke="#62e6a7" stroke-width="1.8" marker-end="url(#arG)" />`;
+          }
+          let badge = (isHead ? 'head ' : '') + (isLast && n > 1 ? 'head->prev ' : '') + (isT ? 'temp' : '');
+          out += `<g>
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+            <text x="${x + w / 2}" y="${y - 8}" text-anchor="middle" fill="${isHead ? '#62e6a7' : isLast ? '#ffd166' : '#8da5d4'}" font-family="ui-monospace,Consolas,monospace" font-size="10" font-weight="800">${escapeHTML(badge.trim() || nd.addr)}</text>
+            <text x="${x + w / 2}" y="${y + 23}" text-anchor="middle" fill="#fff" font-family="ui-monospace,Consolas,monospace" font-size="14" font-weight="800">${nd.data}</text>
+            <text x="${x + w / 2}" y="${y + 41}" text-anchor="middle" fill="#89a2d1" font-family="ui-monospace,Consolas,monospace" font-size="8.5">${pAddr} ⇄ ${nAddr}</text>
+          </g>`;
+        });
+        const xH = startX + w / 2, xL = startX + (n - 1) * (w + gap) + w / 2;
+        out += `<path d="M ${xL} ${y} C ${xL} ${y - 34}, ${xH} ${y - 34}, ${xH} ${y - 4}" fill="none" stroke="#ffd166" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arA)" />`;
+        out += `<text x="${(xH + xL) / 2}" y="14" text-anchor="middle" fill="#ffd166" font-family="ui-monospace,Consolas,monospace" font-size="9.5">last->next → head (${items[0].addr})</text>`;
+        out += `<path d="M ${xH} ${y + h} C ${xH} ${y + h + 38}, ${xL} ${y + h + 38}, ${xL} ${y + h + 4}" fill="none" stroke="#62e6a7" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arG)" />`;
+        out += `<text x="${(xH + xL) / 2}" y="${y + h + 48}" text-anchor="middle" fill="#62e6a7" font-family="ui-monospace,Consolas,monospace" font-size="9.5">head->prev → last (${items[n - 1].addr})</text>`;
+        svg.innerHTML = out;
+      }
+      const stg = $('stagingBox'); stg.className = 'staging-box';
+      if (state.staging) {
+        stg.classList.add(state.staging.cls);
+        stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`;
+      } else {
+        stg.innerHTML = `<div class="staging-title">Doubly Circular Links</div><div class="staging-body">head = ${n ? items[0].addr : 'NULL'} | head->prev = ${n ? items[n - 1].addr : 'NULL'}</div><div class="staging-sub">Both <code>insertLeft</code> and <code>insertRight</code> place the node between <code>last</code> and <code>head</code>—only <code>insertLeft</code> shifts <code>head = newNode</code>!</div>`;
+      }
+      $('varBoard').innerHTML = `
+        <span class="variable head"><b>head</b> = ${n ? items[0].addr : 'NULL'}</span>
+        <span class="variable new"><b>last (head->prev)</b> = ${n ? items[n - 1].addr : 'NULL'}</span>
+        <span class="variable"><b>temp</b> = ${state.tempIdx !== null && items[state.tempIdx] ? items[state.tempIdx].addr : 'NULL'}</span>
+      `;
+      $('operationText').textContent = state.operationText;
+      $('explanation').innerHTML = state.explanation;
+      $('output').textContent = state.output || 'Program output will appear here.';
+      const pill = $('runStatus');
+      pill.textContent = state.running ? '● do-while menu active' : '● exited (choice == 6)';
+      pill.classList.toggle('stopped', !state.running);
+      syncCodeHighlight(state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0);
+      const hasOps = state.steps.length > 0, hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Choose an operation';
+      const locked = hasOps && hasNext;
+      ['ilBtn','irBtn','dlBtn','drBtn','dpBtn','exitBtn','sampleBtn'].forEach(id => $(id).disabled = locked || !state.running);
+    }
+    function doInsert(side) {
+      if (state.nodes.length >= 6) { toast('Keep <= 6 nodes for clear ring visualization.'); return; }
+      const val = parseInt($('valInput').value, 10) || 40;
+      const addr = nextAddr();
+      const empty = state.nodes.length === 0;
+      const lineNo = side === 'left' ? (empty ? L.il_emp : L.il_move) : (empty ? L.ir_emp : L.ir_link);
+      beginSteps([
+        makeStep(lineNo, `insert${side === 'left' ? 'Left' : 'Right'}(${val}) -> ${addr}`,
+          empty
+            ? `Empty list: <code>head = newNode</code> and self-links both <code>next</code> and <code>prev</code> to itself.`
+            : side === 'left'
+              ? `Links between <code>last (head->prev)</code> and <code>head</code>, then updates <code>head = newNode</code>.`
+              : `Links between <code>last (head->prev)</code> and <code>head</code>; keeps <code>head</code> unchanged so node sits on the right.`,
+          () => {
+            if (empty || side === 'right') state.nodes.push({ addr, data: val });
+            else state.nodes.unshift({ addr, data: val });
+            state.staging = { cls: 'active-done', title: `Inserted ${val} (${side})`, body: `node ${addr}`, sub: side === 'left' ? 'head moved to newNode.' : 'head kept fixed; newNode is head->prev.' };
+            $('valInput').value = val + 10;
+          })
+      ]);
+    }
+    function doDelete(side) {
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      if (!state.nodes.length) {
+        beginSteps([makeStep(side === 'left' ? L.dl_emp : L.dr_emp, 'Delete failed: List is empty', '<code>head == NULL</code>.', () => { appendOut('List is empty\n'); })]);
+        return;
+      }
+      const delIdx = side === 'left' ? 0 : state.nodes.length - 1;
+      const del = state.nodes[delIdx], one = state.nodes.length === 1;
+      beginSteps([
+        makeStep(side === 'left' ? L.dl_adv : L.dr_adv, `O(1) relink & print Deleted: ${del.data}`,
+          one ? 'Only node: sets <code>head = NULL</code>.' : side === 'left' ? '<code>head = head->next; head->prev = last; last->next = head;</code>' : '<code>last = last->prev; last->next = head; head->prev = last;</code>',
+          () => {
+            state.tempIdx = delIdx; state.freeIdx = delIdx; appendOut(`Deleted element: ${del.data}\n`);
+            state.staging = { cls: 'active-pop', title: `delete${side === 'left' ? 'Left' : 'Right'}()`, body: `Deleted ${del.data} (${del.addr})`, sub: 'No traversal loop needed thanks to prev pointer!' };
+          }),
+        makeStep(side === 'left' ? L.dl_free : L.dr_free, `free(temp) (${del.addr})`, 'Frees unlinked node.', () => {
+          if (side === 'left') state.nodes.shift(); else state.nodes.pop();
+          state.tempIdx = null; state.freeIdx = null;
+        })
+      ]);
+    }
+    function doDisplay() {
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      if (!state.nodes.length) {
+        beginSteps([makeStep(L.dp_emp, 'Display: List is empty', '<code>head == NULL</code>.', () => { appendOut('List is empty\n'); })]);
+        return;
+      }
+      const steps = [];
+      state.nodes.forEach((nd, i) => {
+        steps.push(makeStep(L.dp_pr, `do-while [${i}]: print ${nd.data}`, `Visits <code>${nd.addr}</code> clockwise from <code>head</code>.`, () => {
+          state.tempIdx = i; appendOut(`${nd.data} `);
+        }));
+      });
+      steps.push(makeStep(L.dp_pr + 2, 'temp == head -> display complete', 'Stops when loop completes full ring.', () => {
+        state.tempIdx = null; appendOut('\n');
+      }));
+      beginSteps(steps);
+    }
+
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 820;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+    function beginSteps(steps) {
+      stopAutoplay();
+      state.steps = steps;
+      state.stepIndex = -1;
+      state.snapshots = [];
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op;
+      state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Execution complete.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      Object.assign(state, clone(state.snapshots.pop()));
+      state.stepIndex--;
+      render();
+    }
+
+    function clearAll() { stopAutoplay(); Object.assign(state, { nodes: [], tempIdx: null, freeIdx: null, staging: null, running: true, output: '', steps: [], stepIndex: -1, snapshots: [], operationText: 'List cleared: head = NULL.', explanation: 'Empty circular doubly list.' }); render(); }
+    function loadSample() { stopAutoplay(); Object.assign(state, { nodes: clone(SAMPLE), tempIdx: null, freeIdx: null, staging: null, running: true, output: '', steps: [], stepIndex: -1, snapshots: [], operationText: 'Sample circular doubly list loaded: 10 <-> 20 <-> 30.', explanation: '3 sample nodes ready.' }); render(); }
+    $('ilBtn').addEventListener('click', () => doInsert('left'));
+    $('irBtn').addEventListener('click', () => doInsert('right'));
+    $('dlBtn').addEventListener('click', () => doDelete('left'));
+    $('drBtn').addEventListener('click', () => doDelete('right'));
+    $('dpBtn').addEventListener('click', doDisplay);
+    $('exitBtn').addEventListener('click', () => beginSteps([makeStep(L.exit, 'choice == 6 -> return 0', 'Program ends.', () => { state.running = false; })]));
+    $('sampleBtn').addEventListener('click', loadSample);
+    $('resetBtn').addEventListener('click', clearAll);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    render();
+    
+  </script>
+</body>
+</html>

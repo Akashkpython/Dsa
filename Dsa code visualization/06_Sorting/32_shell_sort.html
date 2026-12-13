@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shell Sort — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.node-stage { display: flex; flex-direction: column; gap: .65rem; }
+.circ-svg-wrap { border: 1px solid #263c65; border-radius: 12px; background: #091122; overflow-x: auto; padding: .45rem; }
+.node-chain { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .35rem 0; }
+.ll-node {
+  min-width: 132px; border: 1px solid #44659e; border-radius: 11px;
+  background: #122142; padding: .46rem .58rem; transition: border-color .22s, background .22s;
+}
+.ll-node.is-head { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+.ll-node.is-last { border-color: var(--amber); box-shadow: 0 0 0 2px #ffd16626; }
+.ll-node.is-temp { border-color: var(--cyan); background: #132d53; }
+.ll-node.is-new { border-color: var(--violet); background: #211942; }
+.ll-node.is-free { border-color: var(--red); background: #2a1524; opacity: .78; }
+.ll-head { display: flex; justify-content: space-between; align-items: center; gap: .25rem; font: 700 .67rem ui-monospace, Consolas, monospace; color: var(--muted); border-bottom: 1px solid #2b426b; padding-bottom: .22rem; margin-bottom: .28rem; }
+.ll-ptrs { display: flex; flex-wrap: wrap; gap: .22rem; }
+.ll-val { font: 900 1.05rem ui-monospace, Consolas, monospace; color: #fff; text-align: center; padding: .15rem 0; }
+.ll-meta { font: 700 .67rem ui-monospace, Consolas, monospace; color: #89a2d1; text-align: center; }
+.ptr-pill { font: 900 .64rem ui-monospace, Consolas, monospace; padding: .12rem .34rem; border-radius: 5px; white-space: nowrap; }
+.ptr-pill.green { background: var(--green); color: #07121f; }
+.ptr-pill.amber { background: var(--amber); color: #07121f; }
+.ptr-pill.cyan { background: var(--cyan); color: #07121f; }
+.ptr-pill.violet { background: var(--violet); color: #fff; }
+.ptr-pill.red { background: var(--red); color: #07121f; }
+.ll-arrow { font: 900 1rem ui-monospace, Consolas, monospace; color: var(--cyan); }
+.ll-null { font: 800 .8rem ui-monospace, Consolas, monospace; color: var(--muted); padding: .35rem .6rem; border: 1px dashed #394e78; border-radius: 8px; }
+
+.bars-wrap {
+  display: flex; align-items: flex-end; gap: .45rem;
+  height: 155px; padding: .75rem .5rem .35rem;
+  border: 1px solid #253b64; border-radius: 12px; background: #091224;
+}
+.bar-col { flex: 1 1 0; min-width: 24px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: .25rem; }
+.bar-fill {
+  width: 100%; max-width: 52px; border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(180deg, #3c69b5, #25437c);
+  border: 1px solid #5985cf; transition: height .25s, background .2s, border-color .2s;
+  display: flex; align-items: flex-start; justify-content: center; padding-top: 3px;
+  font: 800 .72rem ui-monospace, Consolas, monospace; color: #eef5ff;
+}
+.bar-fill.is-cyan { background: linear-gradient(180deg, #55d7ff, #1b7ea6); border-color: #96ecff; color: #051320; }
+.bar-fill.is-amber { background: linear-gradient(180deg, #ffd166, #b5841d); border-color: #ffe399; color: #161004; }
+.bar-fill.is-green { background: linear-gradient(180deg, #62e6a7, #1f8a5b); border-color: #9bf2c7; color: #041b13; }
+.bar-fill.is-red { background: linear-gradient(180deg, #ff7894, #a32c48); border-color: #ffa3b7; color: #1f050d; }
+.bar-fill.is-violet { background: linear-gradient(180deg, #9874ff, #5436b5); border-color: #bda4ff; color: #fff; }
+.bar-fill.dim { opacity: .34; }
+.bar-idx { font: 700 .66rem ui-monospace, Consolas, monospace; color: #7e94c2; }
+.range-pill { display: inline-block; padding: .18rem .5rem; border-radius: 7px; background: #14223f; border: 1px solid #355080; font: 700 .74rem ui-monospace, Consolas, monospace; color: var(--cyan); margin: .15rem .25rem .15rem 0; }
+.range-pill.top { border-color: var(--amber); color: var(--amber); background: #262216; }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">06_Sorting • Program 32</span>
+        </div>
+        <h1><span>C</span> Shell Sort Visualizer</h1>
+        <p class="subtitle">Compares and shifts elements separated by shrinking <code>gap = n / 2, n / 4, ..., 1</code> strides.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">for (gap = n / 2; gap > 0; gap /= 2)</span></div>
+        <div class="controls">
+
+          <label class="input-wrap">Array a[] <input id="arrInput" type="text" class="wide" value="35, 33, 42, 10, 14, 19, 27, 44" aria-label="Comma separated array values"></label>
+          <button id="runBtn">▶ Trace Shell Sort</button>
+          <button id="sampleBtn" class="secondary">Load sample</button>
+          <button id="revBtn" class="secondary">Reverse sample</button>
+          <button id="resetBtn" class="secondary">Reset</button>
+    
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Ready: Shell Sort queued.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Array a[100] bars + cells</span>
+          
+          <div style="display:grid;gap:.8rem;">
+            <div>
+              <div class="sub-heading"><span>Bar Visualization (relative heights)</span><span id="statLabel">0 comparisons • 0 writes</span></div>
+              <div id="barsWrap" class="bars-wrap"></div>
+            </div>
+            <div>
+              <div class="sub-heading"><span>Contiguous Array a[0..n-1]</span><span>indices &amp; active pointers</span></div>
+              <div id="arrRow" class="array-row"></div>
+            </div>
+            
+            <div id="stagingBox" class="staging-box"></div>
+          </div>
+    
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Click Trace to execute step-by-step.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>Cyan</b> shows active index/cursor (<code>i</code> / <code>j</code>).</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>Amber</b> marks candidate swap, pivot, or <code>key</code> / <code>temp</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>Green</b> highlights sorted boundary or finalized positions.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--red)"></span><b>Red</b> marks swaps and shifted overwrites.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 32. Write a C program to sort an array of n elements using Shell Sort Technique.",
+  "#include <stdio.h>",
+  "",
+  "int main() {",
+  "    int a[100], n, i, j, gap, temp;",
+  "    printf(\"Enter number of elements: \");",
+  "    scanf(\"%d\", &n);",
+  "    printf(\"Enter elements: \");",
+  "    for (i = 0; i < n; i++) scanf(\"%d\", &a[i]);",
+  "",
+  "    for (gap = n / 2; gap > 0; gap /= 2) {",
+  "        for (i = gap; i < n; i++) {",
+  "            temp = a[i];",
+  "            for (j = i; j >= gap && a[j - gap] > temp; j -= gap)",
+  "                a[j] = a[j - gap];",
+  "            a[j] = temp;",
+  "        }",
+  "    }",
+  "",
+  "    printf(\"Sorted array: \");",
+  "    for (i = 0; i < n; i++) printf(\"%d \", a[i]);",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const DEFAULT_ARR = [35, 33, 42, 10, 14, 19, 27, 44];
+    function parseArray() {
+      const raw = String($('arrInput').value || '').trim();
+      const nums = raw.split(/[\s,]+/).filter(Boolean).map(x => parseInt(x, 10)).filter(x => !Number.isNaN(x));
+      if (nums.length < 2) {
+        $('arrInput').value = DEFAULT_ARR.join(', ');
+        toast('Need at least 2 integers; restored sample.');
+        return [...DEFAULT_ARR];
+      }
+      const clipped = nums.slice(0, 10);
+      if (nums.length > 10) toast('Clamped to 10 elements for clear step-by-step display.');
+      return clipped;
+    }
+
+    const L = {"scanf": 9, "gap": 11, "temp": 13, "shift": 15, "put": 16, "print": 21};
+    const state = {
+      a: [...DEFAULT_ARR], n: DEFAULT_ARR.length, gap: null, i: null, j: null, partner: null, temp: null,
+      comps: 0, writes: 0, staging: null, phase: 'ready', output: '', operationText: 'Ready: Shell Sort queued.', explanation: 'Runs gapped insertion sort passes with <code>gap = n / 2, n / 4, ..., 1</code>.',
+      steps: [], stepIndex: -1, snapshots: [], autoplay: null,
+      cellClass(idx) {
+        if (idx === this.j) return 'is-amber';
+        if (idx === this.partner) return 'is-cyan';
+        if (this.phase === 'done') return 'is-green';
+        return '';
+      },
+      cellFlag(idx) {
+        const t = [];
+        if (idx === this.i) t.push('i'); if (idx === this.j) t.push('j'); if (idx === this.partner) t.push('j-gap');
+        return t.join(',');
+      }
+    };
+    function snapshot() { return clone({ a: state.a, n: state.n, gap: state.gap, i: state.i, j: state.j, partner: state.partner, temp: state.temp, comps: state.comps, writes: state.writes, staging: state.staging, phase: state.phase, output: state.output, operationText: state.operationText, explanation: state.explanation }); }
+    function render() {
+      
+      const bars = $('barsWrap'), row = $('arrRow');
+      bars.innerHTML = ''; row.innerHTML = '';
+      const maxAbs = Math.max(1, ...state.a.map(v => Math.abs(v)));
+      state.a.forEach((v, idx) => {
+        const cls = state.cellClass(idx);
+        const flag = state.cellFlag(idx);
+        const h = Math.max(18, Math.round((Math.abs(v) / maxAbs) * 100));
+        const col = document.createElement('div'); col.className = 'bar-col';
+        col.innerHTML = `<div class="bar-fill ${cls}" style="height:${h}%">${v}</div><span class="bar-idx">${idx}</span>`;
+        bars.appendChild(col);
+        const cell = document.createElement('div'); cell.className = 'arr-cell filled ' + cls;
+        cell.innerHTML = `<span class="arr-idx">a[${idx}]</span><span class="arr-val">${v}</span><span class="arr-flag">${escapeHTML(flag)}</span>`;
+        row.appendChild(cell);
+      });
+      $('statLabel').textContent = `${state.comps} comparisons • ${state.writes} array writes`;
+    
+      const stg = $('stagingBox'); stg.className = 'staging-box';
+      if (state.staging) { stg.classList.add(state.staging.cls); stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`; }
+      else stg.innerHTML = `<div class="staging-title">Gap &amp; Temp Register</div><div class="staging-body">gap = n / 2 -> 1</div><div class="staging-sub">Compares elements separated by <code>gap</code> positions; final <code>gap = 1</code> pass finishes with almost-sorted data!</div>`;
+      $('varBoard').innerHTML = `<span class="variable head"><b>gap</b>=${state.gap ?? '?'}</span><span class="variable"><b>i</b>=${state.i ?? '?'}</span><span class="variable"><b>j</b>=${state.j ?? '?'}</span><span class="variable new"><b>temp</b>=${state.temp ?? '?'}</span>`;
+      $('operationText').textContent = state.operationText; $('explanation').innerHTML = state.explanation; $('output').textContent = state.output || 'Program output will appear here.';
+      $('runStatus').textContent = state.phase === 'done' ? '● sorted' : state.steps.length ? '● sorting' : '● ready';
+      $('runStatus').classList.toggle('stopped', state.phase === 'done');
+      syncCodeHighlight(state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0);
+      const hasOps = state.steps.length > 0, hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext; $('previousBtn').disabled = state.stepIndex < 0; $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Click Trace to start';
+    }
+    function buildSteps(input) {
+      const a = [...input], n = a.length, steps = [];
+      let comps = 0, writes = 0;
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      steps.push(makeStep(L.scanf, `Read n = ${n} elements`, `Array loaded.`, () => {
+        state.a = [...a]; state.n = n; state.gap = null; state.i = null; state.j = null; state.partner = null; state.temp = null; state.comps = 0; state.writes = 0; state.phase = 'running';
+        state.output = `Enter number of elements: ${n}\nEnter elements: ${a.join(' ')}\n`; state.staging = null;
+      }));
+      for (let gap = Math.floor(n / 2); gap > 0; gap = Math.floor(gap / 2)) {
+        steps.push(makeStep(L.gap, `New gap pass: gap = ${gap}`, `Elements separated by <code>${gap}</code> indices will be insertion-sorted.`, () => {
+          state.gap = gap; state.i = gap; state.j = null; state.partner = null;
+          state.staging = { cls: 'active-cyan', title: `Gap Pass`, body: `gap = ${gap}`, sub: 'Halves gap each outer iteration.' };
+        }));
+        for (let i = gap; i < n; i++) {
+          const temp = a[i];
+          let j = i;
+          steps.push(makeStep(L.temp, `gap=${gap}, i=${i}: temp = a[${i}] (${temp})`, `Saves <code>a[${i}] = ${temp}</code> before comparing with <code>a[j - ${gap}]</code>.`, () => {
+            state.i = i; state.j = i; state.partner = i - gap; state.temp = temp;
+          }));
+          while (j >= gap && a[j - gap] > temp) {
+            comps++;
+            a[j] = a[j - gap]; writes++;
+            const sj = j, sp = j - gap, snapA = [...a], cS = comps, wS = writes;
+            j -= gap;
+            steps.push(makeStep(L.shift, `a[${sp}] (${snapA[sj]}) > ${temp} -> shift by gap=${gap} into a[${sj}]`,
+              `Moves <code>${snapA[sj]}</code> across gap <code>${gap}</code> from <code>a[${sp}]</code> to <code>a[${sj}]</code>.`,
+              () => {
+                state.a = snapA; state.j = sp; state.partner = sp >= gap ? sp - gap : null; state.comps = cS; state.writes = wS;
+                state.staging = { cls: 'active-pop', title: 'Gapped Shift', body: `a[${sj}] = a[${sp}] (${snapA[sj]})`, sub: `j becomes ${sp}.` };
+              }));
+          }
+          if (j >= gap) comps++;
+          a[j] = temp; writes++;
+          const dest = j, snapA2 = [...a], cS2 = comps, wS2 = writes;
+          steps.push(makeStep(L.put, `Place temp (${temp}) at a[${dest}]`, `Inserts held value <code>${temp}</code> at <code>a[${dest}]</code>.`, () => {
+            state.a = snapA2; state.j = dest; state.partner = null; state.comps = cS2; state.writes = wS2;
+            state.staging = { cls: 'active-done', title: 'Gapped Insert', body: `a[${dest}] = ${temp}`, sub: 'Moving i forward.' };
+          }));
+        }
+      }
+      steps.push(makeStep(L.print, `Sorted array: ${a.join(' ')}`, 'Shell Sort completed!', () => {
+        state.gap = 0; state.i = null; state.j = null; state.partner = null; state.phase = 'done';
+        appendOut(`Sorted array: ${a.join(' ')}\n`);
+      }));
+      return steps;
+    }
+    function resetState() { stopAutoplay(); const arr = parseArray(); Object.assign(state, { a: [...arr], n: arr.length, gap: null, i: null, j: null, partner: null, temp: null, comps: 0, writes: 0, staging: null, phase: 'ready', output: '', steps: [], stepIndex: -1, snapshots: [], operationText: 'Ready: Shell Sort queued.', explanation: 'Click Trace Shell Sort to begin.' }); render(); }
+    
+
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 820;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+    function beginSteps(steps) {
+      stopAutoplay();
+      state.steps = steps;
+      state.stepIndex = -1;
+      state.snapshots = [];
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op;
+      state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Execution complete.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      Object.assign(state, clone(state.snapshots.pop()));
+      state.stepIndex--;
+      render();
+    }
+
+    $('runBtn').addEventListener('click', () => beginSteps(buildSteps(parseArray())));
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('sampleBtn').addEventListener('click', () => { $('arrInput').value = DEFAULT_ARR.join(', '); resetState(); });
+    $('revBtn').addEventListener('click', () => { $('arrInput').value = [50, 40, 30, 20, 10].join(', '); beginSteps(buildSteps([50, 40, 30, 20, 10])); });
+    $('resetBtn').addEventListener('click', resetState);
+    resetState();
+    
+  </script>
+</body>
+</html>

@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recursive GCD — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.rec-grid { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: .95rem; align-items: stretch; }
+.call-stack-col { display: flex; flex-direction: column; }
+.call-stack-frame {
+  flex: 1; display: flex; flex-direction: column-reverse; gap: .4rem;
+  min-height: 220px; padding: .55rem;
+  border-left: 2px solid #486497; border-right: 2px solid #486497; border-bottom: 4px solid #597bc0;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(180deg, #091224, #0d1931);
+}
+.frame-card {
+  border: 1px solid #3c598c; border-radius: 9px; background: #132344;
+  padding: .45rem .58rem; font: 700 .78rem ui-monospace, Consolas, monospace;
+  transition: border-color .22s, background .22s;
+}
+.frame-card.is-top { border-color: var(--cyan); background: #132d52; box-shadow: 0 0 0 2px #55d7ff2a; }
+.frame-card.is-base { border-color: var(--green); background: #102a27; }
+.frame-card.is-returning { border-color: var(--amber); background: #262319; }
+.frame-card.is-main { border-color: #4f6491; background: #0e172c; color: var(--muted); }
+.fc-top { display: flex; justify-content: space-between; align-items: center; gap: .3rem; }
+.fc-tag { font-size: .65rem; padding: .1rem .38rem; border-radius: 999px; background: #1d355f; color: var(--cyan); }
+.frame-card.is-base .fc-tag { background: #153c31; color: var(--green); }
+.frame-card.is-returning .fc-tag { background: #3b3014; color: var(--amber); }
+.fc-sub { margin-top: .24rem; font-size: .72rem; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
+.chain-row { display: flex; flex-wrap: wrap; align-items: center; gap: .42rem; min-height: 58px; padding: .55rem; border: 1px solid #263c65; border-radius: 11px; background: #0b1428; }
+.chain-chip { padding: .34rem .58rem; border-radius: 8px; background: #16284c; border: 1px solid #3f6099; font: 800 .83rem ui-monospace, Consolas, monospace; }
+.chain-chip.resolved { border-color: var(--green); background: #112e2a; color: var(--green); }
+.chain-chip.pending { border-color: var(--amber); background: #252219; color: var(--amber); }
+.chain-op { color: var(--cyan); font-weight: 900; font-family: ui-monospace, Consolas, monospace; }
+.tree-svg-wrap { border: 1px solid #263c65; border-radius: 12px; background: #091122; overflow-x: auto; padding: .35rem; }
+.hanoi-stage {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem;
+  min-height: 210px; padding: .75rem .55rem .45rem;
+  border: 1px solid #273e68; border-radius: 12px; background: linear-gradient(180deg, #091122, #0d1931);
+}
+.peg-box { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; min-height: 175px; }
+.peg-rod { position: absolute; bottom: 26px; width: 6px; top: 14px; border-radius: 4px 4px 0 0; background: #3b5587; z-index: 1; }
+.peg-disks { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; padding-bottom: 2px; }
+.disk {
+  height: 22px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  font: 800 .74rem ui-monospace, Consolas, monospace; color: #07121f;
+  border: 1px solid rgba(255,255,255,.22); box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  transition: transform .25s;
+}
+.disk.moving { outline: 2px solid var(--amber); outline-offset: 2px; transform: translateY(-4px); }
+.peg-base { width: 92%; height: 8px; border-radius: 4px; background: #4f6ca3; margin-top: 2px; }
+.peg-name { margin-top: 4px; font: 800 .78rem ui-monospace, Consolas, monospace; color: var(--cyan); }
+@media (max-width: 780px) { .rec-grid { grid-template-columns: 1fr; } }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">02_Recursion • Program 08</span>
+        </div>
+        <h1><span>C</span> Recursive GCD Visualizer</h1>
+        <p class="subtitle">Visualizes Euclid's recursive GCD algorithm <code>gcd(b, a % b)</code> with call stack frames and remainder equations.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">int gcd(int a, int b)</span></div>
+        <div class="controls">
+
+          <label class="input-wrap">a <input id="aInput" type="number" value="48" aria-label="Integer a"></label>
+          <label class="input-wrap">b <input id="bInput" type="number" value="18" aria-label="Integer b"></label>
+          <button id="runBtn">▶ Trace gcd(a, b)</button>
+          <button id="negBtn" class="warning">Test negative (-48, 18)</button>
+          <button id="sampleBtn" class="secondary">Sample: (48, 18)</button>
+          <button id="resetBtn" class="secondary">Reset</button>
+    
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Ready: Euclid gcd(48, 18) queued.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Call stack + modulo steps</span>
+          
+          <div class="rec-grid">
+            <div class="call-stack-col">
+              <div class="sub-heading"><span>Euclidean Call Stack</span><span>tail recursion</span></div>
+              <div id="callStack" class="call-stack-frame"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:.85rem;">
+              <div>
+                <div class="sub-heading"><span>Modulo Reduction Steps</span><span>a = q·b + (a % b)</span></div>
+                <div id="modList" style="display:grid;gap:.45rem;"></div>
+              </div>
+              <div id="stagingBox" class="staging-box"></div>
+            </div>
+          </div>
+    
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Click Trace gcd(a, b) to begin.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>Cyan</b> shows current modulo division <code>a % b</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>Amber</b> shows non-zero remainders passed to the next call.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>Green</b> highlights base case <code>b == 0</code> and final GCD.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--muted)"></span><b>Stack frame</b> tracks parameters passed down recursively.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 8. Write a recursive C program to find GCD of two numbers.",
+  "#include <stdio.h>",
+  "",
+  "int gcd(int a, int b) {",
+  "    if (b == 0)",
+  "        return a;",
+  "    return gcd(b, a % b);",
+  "}",
+  "",
+  "int main() {",
+  "    int a, b;",
+  "    printf(\"Enter two positive numbers: \");",
+  "    scanf(\"%d %d\", &a, &b);",
+  "    if (a < 0) a = -a;",
+  "    if (b < 0) b = -b;",
+  "    printf(\"GCD = %d\\n\", gcd(a, b));",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const L = {"fn": 4, "base_if": 5, "base_ret": 6, "rec_ret": 7, "scanf": 13, "abs_a": 14, "abs_b": 15, "print": 16, "ret0": 17};
+    const state = {
+      a: 48, b: 18, frames: [], reductions: [], staging: null, phase: 'ready', output: '',
+      operationText: 'Ready: Euclid gcd(48, 18) queued.',
+      explanation: '<strong>Euclid’s algorithm:</strong> replaces <code>(a, b)</code> with <code>(b, a % b)</code> until the remainder becomes <code>0</code>.',
+      steps: [], stepIndex: -1, snapshots: [], autoplay: null
+    };
+    function snapshot() {
+      return clone({ a: state.a, b: state.b, frames: state.frames, reductions: state.reductions, staging: state.staging, phase: state.phase, output: state.output, operationText: state.operationText, explanation: state.explanation });
+    }
+    function render() {
+      const cs = $('callStack'); cs.innerHTML = '';
+      state.frames.forEach((f, idx) => {
+        const div = document.createElement('div');
+        div.className = ['frame-card', f.isMain ? 'is-main' : idx === state.frames.length - 1 ? 'is-top' : '', f.isBase ? 'is-base' : ''].filter(Boolean).join(' ');
+        div.innerHTML = `<div class="fc-top"><span>${escapeHTML(f.label)}</span><span class="fc-tag">${escapeHTML(f.tag)}</span></div><div class="fc-sub">${escapeHTML(f.sub)}</div>`;
+        cs.appendChild(div);
+      });
+      const ml = $('modList'); ml.innerHTML = '';
+      if (!state.reductions.length) ml.innerHTML = '<div style="padding:.65rem;border:1px dashed #2e4672;border-radius:10px;color:var(--muted);font-size:.82rem;">Modulo equations appear at each recursive step...</div>';
+      else state.reductions.forEach((r, idx) => {
+        const row = document.createElement('div');
+        row.className = 'field-row ' + (idx === state.reductions.length - 1 ? 'hi-cyan' : '');
+        row.style.padding = '.45rem .65rem';
+        row.innerHTML = `<span>${escapeHTML(r.eq)}</span><strong style="color:${r.rem === 0 ? 'var(--green)' : 'var(--amber)'}">a % b = ${r.rem}</strong>`;
+        ml.appendChild(row);
+      });
+      const stg = $('stagingBox'); stg.className = 'staging-box';
+      if (state.staging) {
+        stg.classList.add(state.staging.cls);
+        stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`;
+      } else {
+        stg.innerHTML = `<div class="staging-title">Euclid's Rule</div><div class="staging-body">gcd(a, b) = gcd(b, a % b)</div><div class="staging-sub">Negative inputs are converted with <code>if (a &lt; 0) a = -a;</code> before calling <code>gcd</code>.</div>`;
+      }
+      $('varBoard').innerHTML = `<span class="variable head"><b>a</b> = ${state.a}</span><span class="variable new"><b>b</b> = ${state.b}</span><span class="variable"><b>stack depth</b> = ${state.frames.length}</span>`;
+      $('operationText').textContent = state.operationText;
+      $('explanation').innerHTML = state.explanation;
+      $('output').textContent = state.output || 'Program output will appear here.';
+      const pill = $('runStatus');
+      pill.textContent = state.phase === 'done' ? '● return 0' : state.steps.length ? '● running' : '● program ready';
+      pill.classList.toggle('stopped', state.phase === 'done');
+      syncCodeHighlight(state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0);
+      updateControls();
+    }
+    function updateControls() {
+      const hasOps = state.steps.length > 0, hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Click "Trace gcd(a, b)" to begin';
+    }
+    function buildSteps() {
+      let a = parseInt($('aInput').value, 10); if (Number.isNaN(a)) a = 48;
+      let b = parseInt($('bInput').value, 10); if (Number.isNaN(b)) b = 18;
+      a = Math.max(-999, Math.min(999, a)); b = Math.max(-999, Math.min(999, b));
+      $('aInput').value = a; $('bInput').value = b;
+      const steps = [];
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+
+      steps.push(makeStep(L.scanf, `Read a = ${a}, b = ${b}`,
+        `<code>scanf("%d %d", &amp;a, &amp;b)</code> reads <code>a = ${a}</code>, <code>b = ${b}</code>.`,
+        () => {
+          state.a = a; state.b = b; state.frames = [{ label: 'main()', tag: 'active', sub: `a=${a}, b=${b}`, isMain: true }];
+          state.reductions = []; state.phase = 'running'; state.output = `Enter two positive numbers: ${a} ${b}\n`;
+          state.staging = null;
+        }));
+
+      if (a < 0) {
+        a = -a;
+        const posA = a;
+        steps.push(makeStep(L.abs_a, `Normalize negative a -> ${posA}`,
+          `<code>if (a &lt; 0) a = -a;</code> converts negative <code>a</code> to positive <code>${posA}</code>.`,
+          () => { state.a = posA; state.staging = { cls: 'active-push', title: 'Sign normalization', body: `a = ${posA}`, sub: 'Ensures Euclidean division works cleanly.' }; }));
+      }
+      if (b < 0) {
+        b = -b;
+        const posB = b;
+        steps.push(makeStep(L.abs_b, `Normalize negative b -> ${posB}`,
+          `<code>if (b &lt; 0) b = -b;</code> converts negative <code>b</code> to positive <code>${posB}</code>.`,
+          () => { state.b = posB; state.staging = { cls: 'active-push', title: 'Sign normalization', body: `b = ${posB}`, sub: 'Positive values ready for gcd(a, b).' }; }));
+      }
+
+      let ca = a, cb = b;
+      const chainCalls = [];
+      while (true) {
+        const snapA = ca, snapB = cb;
+        steps.push(makeStep(L.fn, `Call gcd(${snapA}, ${snapB})`,
+          `Pushes frame <code>gcd(${snapA}, ${snapB})</code>.`,
+          () => {
+            state.a = snapA; state.b = snapB;
+            state.frames.push({ label: `gcd(${snapA}, ${snapB})`, tag: 'active', sub: `checking b == 0` });
+          }));
+        chainCalls.push([snapA, snapB]);
+        if (cb === 0) {
+          steps.push(makeStep(L.base_ret, `Base case b == 0 -> return ${snapA}`,
+            `Since <code>b == 0</code>, the GCD is <strong>${snapA}</strong>.`,
+            () => {
+              const top = state.frames[state.frames.length - 1];
+              top.isBase = true; top.tag = `returns ${snapA}`; top.sub = 'b == 0 -> GCD found!';
+              state.staging = { cls: 'active-done', title: 'GCD Found', body: `return ${snapA}`, sub: 'Base case reached!' };
+            }));
+          break;
+        }
+        const rem = snapA % snapB;
+        const q = Math.floor(snapA / snapB);
+        steps.push(makeStep(L.rec_ret, `Recurse: gcd(${snapB}, ${snapA} % ${snapB}) = gcd(${snapB}, ${rem})`,
+          `Computes remainder <code>${snapA} % ${snapB} = ${rem}</code> (<code>${snapA} = ${q} × ${snapB} + ${rem}</code>) and recurses with <code>(${snapB}, ${rem})</code>.`,
+          () => {
+            state.reductions.push({ eq: `${snapA} = ${q} × ${snapB} + ${rem}`, rem });
+            state.frames[state.frames.length - 1].sub = `-> gcd(${snapB}, ${rem})`;
+            state.staging = { cls: 'active-cyan', title: 'Remainder Step', body: `${snapA} % ${snapB} = ${rem}`, sub: `Next call swaps b into a: gcd(${snapB}, ${rem}).` };
+          }));
+        ca = snapB; cb = rem;
+      }
+
+      const ans = ca;
+      for (let k = chainCalls.length - 2; k >= 0; k--) {
+        const pair = chainCalls[k];
+        steps.push(makeStep(L.rec_ret, `Unwind gcd(${pair[0]}, ${pair[1]}) -> passes ${ans}`,
+          `Hands returned GCD <strong>${ans}</strong> straight up to caller frame.`,
+          () => {
+            state.frames.pop();
+            const top = state.frames[state.frames.length - 1];
+            top.isBase = true; top.tag = `returns ${ans}`;
+          }));
+      }
+      steps.push(makeStep(L.print, `Print "GCD = ${ans}"`,
+        `Returns from top-level <code>gcd()</code> into <code>main()</code> and outputs <code>GCD = ${ans}</code>.`,
+        () => {
+          while (state.frames.length > 1) state.frames.pop();
+          state.frames[0].tag = `GCD = ${ans}`;
+          appendOut(`GCD = ${ans}\n`);
+        }));
+      steps.push(makeStep(L.ret0, 'return 0', 'Program completes cleanly.', () => { state.phase = 'done'; }));
+      return steps;
+    }
+    function resetState() {
+      stopAutoplay();
+      const a = parseInt($('aInput').value, 10) || 48, b = parseInt($('bInput').value, 10) || 18;
+      Object.assign(state, {
+        a, b, frames: [], reductions: [], staging: null, phase: 'ready', output: '',
+        operationText: `Ready: Euclid gcd(${a}, ${b}) queued.`,
+        explanation: '<strong>Ready:</strong> click <strong>Trace gcd(a, b)</strong> to watch Euclidean remainder reduction.',
+        steps: [], stepIndex: -1, snapshots: []
+      });
+      render();
+    }
+
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 950;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+    function startSimulation() {
+      stopAutoplay();
+      state.steps = buildSteps();
+      state.stepIndex = -1;
+      state.snapshots = [];
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op;
+      state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Recursion finished.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      Object.assign(state, clone(state.snapshots.pop()));
+      state.stepIndex--;
+      render();
+    }
+
+    $('runBtn').addEventListener('click', startSimulation);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('resetBtn').addEventListener('click', resetState);
+    $('negBtn').addEventListener('click', () => { $('aInput').value = -48; $('bInput').value = 18; startSimulation(); });
+    $('sampleBtn').addEventListener('click', () => { $('aInput').value = 48; $('bInput').value = 18; resetState(); toast('Sample (48, 18) loaded.'); });
+    resetState();
+    
+  </script>
+</body>
+</html>

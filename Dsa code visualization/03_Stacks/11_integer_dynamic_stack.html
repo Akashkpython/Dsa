@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dynamic Stack — C Code Visualizer</title>
+  <style>
+    :root {
+      --ink: #e8eefc;
+      --muted: #aab8d7;
+      --panel: #131b31;
+      --panel-2: #0d1427;
+      --line: #2c3b61;
+      --cyan: #55d7ff;
+      --violet: #9874ff;
+      --green: #62e6a7;
+      --amber: #ffd166;
+      --red: #ff7894;
+      --shadow: 0 14px 40px #05091688;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: #07121f;
+      font-weight: 750;
+      padding: .68rem .9rem;
+      background: var(--cyan);
+      transition: transform .15s, filter .15s, opacity .15s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    button:disabled { cursor: not-allowed; opacity: .42; }
+    button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+    button.warning { background: var(--amber); }
+    button.danger { background: var(--red); }
+    .page { max-width: 1540px; margin: auto; padding: clamp(1rem, 3vw, 2.3rem); }
+    header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1.3rem; }
+    h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2.25rem); letter-spacing: -.04em; }
+    h1 span { color: var(--cyan); }
+    .subtitle { max-width: 850px; margin: .45rem 0 0; color: var(--muted); line-height: 1.5; }
+    .status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .65rem; border-radius: 999px; font-size: .88rem; }
+    .status-pill.stopped { color: var(--red); border-color: #7f4054; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(340px, .8fr); gap: 1.1rem; }
+    .panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+    .stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+    .panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: 1rem; }
+    .panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+    .badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .45rem; border-radius: 99px; }
+    .controls { display: flex; flex-wrap: wrap; gap: .55rem; padding: .8rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+    .input-wrap { display: flex; align-items: center; gap: .4rem; color: var(--muted); padding: 0 .25rem; }
+    input { width: 83px; background: #101c35; color: var(--ink); border: 1px solid #3b5481; border-radius: 8px; padding: .61rem .5rem; }
+    .operation { margin: 1rem 0 .6rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .75rem .85rem; border-radius: 6px 11px 11px 6px; }
+    .operation small { color: var(--cyan); display: block; margin-bottom: .18rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; }
+    .operation strong { font-size: 1.02rem; }
+
+    .memory {
+      position: relative;
+      flex: 1;
+      margin-top: .45rem;
+      padding: 2.25rem .9rem .95rem;
+      background: #080f1e;
+      border: 1px dashed #36517b;
+      border-radius: 14px;
+    }
+    .memory-label { position: absolute; top: .6rem; right: .85rem; color: var(--muted); font-size: .74rem; letter-spacing: .07em; text-transform: uppercase; }
+    .memory-grid { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: .8rem; align-items: stretch; }
+    .sub-heading { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .4rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem .4rem; }
+
+    .stack-pane { display: flex; flex-direction: column; }
+    .stack-tower {
+      flex: 1;
+      min-height: 196px;
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 4px;
+      padding: .45rem .45rem .5rem;
+      border-left: 2px solid #486497;
+      border-right: 2px solid #486497;
+      border-bottom: 4px solid #597bc0;
+      border-radius: 0 0 12px 12px;
+      background: linear-gradient(180deg, #091224, #0d1931);
+      scrollbar-color: #2f436b #091224;
+      scrollbar-width: thin;
+    }
+    .stack-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .35rem;
+      padding: .34rem .5rem;
+      border-radius: 7px;
+      border: 1px solid #4f72b0;
+      background: #142548;
+      font: 800 .82rem ui-monospace, Consolas, monospace;
+      color: #ffffff;
+    }
+    .stack-item.is-top { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+    .stack-item.is-temp { border-color: var(--cyan); box-shadow: 0 0 0 2px #55d7ff2d; }
+    .stack-item-tag { font-size: .64rem; padding: .1rem .32rem; border-radius: 4px; font-weight: 900; }
+    .stack-item-tag.top { background: var(--green); color: #07121f; }
+    .stack-item-tag.addr { color: var(--muted); font-weight: 700; }
+    .stack-empty-msg { margin: auto; text-align: center; color: var(--muted); font: 700 .76rem ui-monospace, Consolas, monospace; padding: .5rem; }
+    .stack-base { margin-top: .25rem; text-align: center; font: 700 .68rem ui-monospace, Consolas, monospace; color: #7f93bd; }
+
+    .heap-pane { display: flex; flex-direction: column; min-width: 0; }
+    .heap-scroll {
+      position: relative;
+      flex: 1;
+      overflow-x: auto;
+      padding: 4.2rem .6rem .85rem;
+      border: 1px solid #1e2f52;
+      border-radius: 12px;
+      background: #070e1c;
+      scrollbar-color: #2f436b #070e1c;
+      scrollbar-width: thin;
+    }
+    .head-pointer { position: absolute; top: .45rem; z-index: 3; color: #07121f; background: var(--green); padding: .23rem .5rem; border-radius: 6px; font-size: .76rem; font-weight: 900; transform: translateX(-50%); transition: left .45s ease, opacity .25s; }
+    .head-pointer.instant { transition: opacity .25s; }
+    .head-pointer::after { content: ""; position: absolute; top: 100%; left: 50%; width: 2px; height: 16px; background: var(--green); transform: translateX(-50%); }
+    .head-pointer::before { content: ""; position: absolute; top: calc(100% + 12px); left: calc(50% - 5px); border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--green); }
+    .head-pointer.hidden { opacity: 0; pointer-events: none; }
+
+    .node-row { display: flex; align-items: center; min-width: max-content; min-height: 122px; }
+    .node-wrap { width: 118px; position: relative; flex: 0 0 auto; transition: transform .45s ease, opacity .45s ease; }
+    .node { overflow: hidden; border: 2px solid #4e6593; border-radius: 10px; background: #13213e; box-shadow: 0 8px 22px #0006; }
+    .node.active { border-color: var(--cyan); box-shadow: 0 0 0 3px #55d7ff2b, 0 8px 22px #0006; }
+    .node.head { border-color: var(--green); }
+    .node.head.active { border-color: var(--cyan); box-shadow: 0 0 0 3px #62e6a73d, 0 8px 22px #0006; }
+    .node.new { border-color: var(--amber); box-shadow: 0 0 0 3px #ffd1662b, 0 8px 22px #0006; }
+    .node.unlinked { border-style: dashed; border-color: var(--amber); opacity: .82; }
+    .node.freed { border-color: var(--red); opacity: .52; filter: grayscale(.3); transform: scale(.93); }
+    .node.freed .value { font-size: .78rem; }
+    .cell { display: flex; justify-content: space-between; align-items: center; gap: .35rem; padding: .42rem .55rem; min-height: 41px; transition: background .25s; }
+    .cell + .cell { border-top: 1px solid #425575; }
+    .cell.changed { background: #1d3660; }
+    .cell.changed .value { color: var(--amber); }
+    .field { color: var(--muted); font-size: .69rem; text-transform: uppercase; letter-spacing: .06em; flex-shrink: 0; }
+    .value { font-family: ui-monospace, Consolas, monospace; color: white; font-weight: 800; font-size: .88rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pointer-tag { position: absolute; top: -1.42rem; left: 50%; transform: translateX(-50%); color: var(--amber); font: 800 .75rem ui-monospace, Consolas, monospace; white-space: nowrap; }
+    .address-tag { display: block; margin-top: .36rem; color: var(--green); text-align: center; font: 800 .71rem ui-monospace, Consolas, monospace; }
+    .arrow { flex: 0 0 32px; height: 3px; margin: 0 .18rem 21px; background: linear-gradient(90deg, var(--violet), var(--cyan)); position: relative; border-radius: 99px; }
+    .arrow::after { content: ""; position: absolute; right: -1px; top: -5px; border-left: 10px solid var(--cyan); border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+    .null { flex: 0 0 auto; margin-bottom: 21px; border: 1px dashed #6c7da1; color: var(--muted); border-radius: 8px; padding: .45rem .58rem; font: 800 .76rem ui-monospace, Consolas, monospace; }
+    .empty { color: var(--muted); padding: 1.4rem .8rem; text-align: center; min-width: 0; width: 100%; margin: auto; }
+
+    .candidate-zone { margin-top: .7rem; padding-top: 1.3rem; display: flex; align-items: center; gap: .75rem; min-height: 118px; }
+    .candidate-zone.hidden { visibility: hidden; min-height: 44px; padding-top: 0; }
+    .candidate-label { color: var(--amber); font-size: .78rem; font-weight: 800; min-width: 150px; line-height: 1.35; }
+    .candidate-zone.freed .candidate-label { color: var(--red); }
+    .candidate-hint { color: var(--muted); font-size: .78rem; line-height: 1.35; max-width: 340px; }
+
+    .var-board { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+    .variable { padding: .35rem .55rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); }
+    .variable b { color: var(--cyan); }
+    .variable.new b { color: var(--amber); }
+    .variable.head b { color: var(--green); }
+    .variable.alert b { color: var(--red); }
+    .explanation { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; line-height: 1.45; color: #d5dff5; }
+    .explanation strong { color: var(--cyan); }
+    .stepping { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .95rem; }
+    .step-count { color: var(--muted); font-size: .86rem; }
+    .step-buttons { display: flex; gap: .45rem; }
+    .output { margin-top: .75rem; padding: .75rem .85rem; min-height: 42px; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .86rem ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; }
+    .right { overflow: hidden; }
+    .code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+    .code-header h2 { margin: 0; font-size: 1rem; }
+    .code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+    .code { position: relative; max-height: 640px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+    .code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+    .code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+    .code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+    .code-line.active::before { color: var(--cyan); font-weight: 800; }
+    .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: 1.1rem; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+    .legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+    .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+    .toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(130%); transition: transform .3s ease; z-index: 5; }
+    .toast.show { transform: translateY(0); }
+    @media (max-width: 1050px) { .layout { grid-template-columns: minmax(0, 1fr); } .stage { min-height: 0; } .code { max-height: 440px; } }
+    @media (max-width: 780px) { .memory { padding-top: 2.5rem; } .memory-grid { grid-template-columns: 1fr; } .memory-label { left: .85rem; right: auto; font-size: .66rem; letter-spacing: .04em; } .stack-tower { min-height: 140px; max-height: 200px; } }
+    @media (max-width: 620px) { header { flex-direction: column; } .controls { align-items: stretch; } .input-wrap { width: 100%; } .input-wrap input { flex: 1; } .controls button { flex: 1 1 auto; } .stepping { align-items: stretch; flex-direction: column; } .step-buttons button { flex: 1; } .legend { grid-template-columns: 1fr; } .candidate-zone { flex-direction: column; align-items: flex-start; gap: 1.85rem; padding-top: .4rem; min-height: 185px; } .candidate-zone.hidden { min-height: 24px; padding-top: 0; gap: 0; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1><span>C</span> Dynamic Stack Visualizer</h1>
+        <p class="subtitle">A step-by-step model of the supplied C program: push a new node at <code>top</code> with <code>push()</code>, remove <code>top</code> with <code>pop()</code>, print top-to-bottom with <code>display()</code>, or stop with <code>exit(0)</code>.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program running</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Dynamic stack memory visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">top → newest node • LIFO</span></div>
+        <div class="controls">
+          <label class="input-wrap">Value <input id="valueInput" type="number" step="1" inputmode="numeric" value="40" aria-label="Integer value to push"></label>
+          <button id="pushBtn">1. Push</button>
+          <button id="popBtn" class="warning">2. Pop</button>
+          <button id="displayBtn" class="secondary">3. Display</button>
+          <button id="exitBtn" class="danger">4. Exit</button>
+          <button id="sampleBtn" class="secondary" title="Load sample nodes pushed in order: 10, 20, 30">Load sample: 10, 20, 30</button>
+          <button id="resetBtn" class="secondary" title="Return to the program's empty starting state">Clear stack</button>
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Sample stack loaded: top → 30 → 20 → 10.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Heap: dynamically allocated Node objects</span>
+          <div class="memory-grid">
+            <div class="stack-pane">
+              <div class="sub-heading"><span>LIFO Stack</span><span>top ↓</span></div>
+              <div id="stackTower" class="stack-tower"></div>
+              <div class="stack-base">NULL base</div>
+            </div>
+            <div class="heap-pane">
+              <div class="sub-heading"><span>Linked nodes in memory</span><span>top → next → NULL</span></div>
+              <div id="heapScroll" class="heap-scroll">
+                <div id="topPointer" class="head-pointer hidden">top</div>
+                <div id="nodeRow" class="node-row"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="candidateZone" class="candidate-zone hidden"></div>
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation"><strong>Sample stack:</strong> this starts as if <code>push()</code> ran with <code>10</code>, then <code>20</code>, then <code>30</code>, leaving <code>top</code> pointing to <code>30</code> (<code>5000</code>). Notice how the stack on the left and the linked-list nodes on the right show the exact same structure.</div>
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No operation queued</span>
+          <div class="step-buttons">
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line is the line currently being simulated.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>top</b> points to the top-most node (<code>NULL</code> when empty).</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>newnode</b> is allocated and linked before <code>top</code> moves.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>temp</b> walks down via <code>next</code> or holds the old <code>top</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--red)"></span><b>free(temp)</b> releases popped node memory back to the heap.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    // This source list mirrors the user's supplied program. The visualizer models it; it does not rewrite its logic.
+    const source = [
+      '/* Write a C program to perform realization of Dynamic Stack. */',
+      '',
+      '#include <stdio.h>',
+      '#include <stdlib.h>',
+      '',
+      'struct Node {',
+      '    int data;',
+      '    struct Node *next;',
+      '};',
+      '',
+      'struct Node *top = NULL;',
+      '',
+      'void push() {',
+      '    struct Node *newnode;',
+      '    int x;',
+      '',
+      '    newnode = malloc(sizeof(struct Node));',
+      '',
+      '    printf("Enter value: ");',
+      '    scanf("%d", &x);',
+      '',
+      '    newnode->data = x;',
+      '    newnode->next = top;',
+      '    top = newnode;',
+      '}',
+      '',
+      'void pop() {',
+      '    struct Node *temp;',
+      '',
+      '    if (top == NULL)',
+      '        printf("Underflow");',
+      '    else {',
+      '        temp = top;',
+      '        printf("Popped %d", temp->data);',
+      '        top = top->next;',
+      '        free(temp);',
+      '    }',
+      '}',
+      '',
+      'void display() {',
+      '    struct Node *temp = top;',
+      '',
+      '    if (top == NULL)',
+      '        printf("Empty");',
+      '    else {',
+      '        while (temp != NULL) {',
+      '            printf("%d\\n", temp->data);',
+      '            temp = temp->next;',
+      '        }',
+      '    }',
+      '}',
+      '',
+      'int main() {',
+      '    int ch;',
+      '',
+      '    while (1) {',
+      '        printf("\\n1.Push 2.Pop 3.Display 4.Exit\\n");',
+      '        scanf("%d", &ch);',
+      '',
+      '        switch (ch) {',
+      '            case 1: push(); break;',
+      '            case 2: pop(); break;',
+      '            case 3: display(); break;',
+      '            case 4: exit(0);',
+      '            default: printf("Invalid choice");',
+      '        }',
+      '    }',
+      '}'
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const codeEl = $('code');
+    source.forEach((line, i) => {
+      const el = document.createElement('div');
+      el.className = 'code-line';
+      el.dataset.line = i + 1;
+      el.textContent = line || ' ';
+      codeEl.appendChild(el);
+    });
+
+    // Sample stack pushed in order 10 -> 20 -> 30, so top points to 30 (5000) -> 20 (4900) -> 10 (4800) -> NULL
+    const sampleNodes = () => [
+      { id: 3, value: 30, address: 5000, nextAddr: 4900 },
+      { id: 2, value: 20, address: 4900, nextAddr: 4800 },
+      { id: 1, value: 10, address: 4800, nextAddr: null }
+    ];
+
+    const state = {
+      list: sampleNodes(),
+      topIndex: 0,
+      nextId: 4,
+      nextAddress: 5100,
+      candidate: null,
+      tempId: null,
+      freed: null,
+      changed: null,
+      running: true,
+      steps: [],
+      stepIndex: -1,
+      previousSnapshots: [],
+      output: '',
+      autoplay: null
+    };
+
+    const clone = (data) => JSON.parse(JSON.stringify(data));
+    const snapshot = () => clone({
+      list: state.list,
+      topIndex: state.topIndex,
+      nextId: state.nextId,
+      nextAddress: state.nextAddress,
+      candidate: state.candidate,
+      tempId: state.tempId,
+      freed: state.freed,
+      changed: state.changed,
+      running: state.running,
+      output: state.output
+    });
+    function restore(s) { Object.assign(state, clone(s)); }
+    function nodeById(id) { return state.list.find(n => n.id === id); }
+    function topNode() { return state.list[state.topIndex] ?? null; }
+    function escapeHTML(text) { return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c])); }
+    function formatAddr(addr) { return addr === null ? 'NULL' : addr === undefined ? '?' : addr; }
+    function setOutput(text, append = false) { state.output = append && state.output ? state.output + text : text; }
+    function toast(message) { const el = $('toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 3400); }
+
+    function makeNodeHTML(node, { classes = '', tag = '', changedField = null } = {}) {
+      const cell = (field, val) => `<div class="cell${changedField === field ? ' changed' : ''}"><span class="field">${field}</span><span class="value">${escapeHTML(val)}</span></div>`;
+      return `${tag ? `<span class="pointer-tag">${escapeHTML(tag)}</span>` : ''}<div class="${classes}">${cell('data', node.value ?? '?')}${cell('next', formatAddr(node.nextAddr))}</div><span class="address-tag">address: ${node.address}</span>`;
+    }
+
+    function scrollHeapTo(el) {
+      if (!el) return;
+      const scroller = $('heapScroll');
+      const elLeft = el.offsetLeft;
+      const elRight = el.offsetLeft + el.offsetWidth;
+      const viewLeft = scroller.scrollLeft;
+      const viewRight = viewLeft + scroller.clientWidth;
+      if (elLeft >= viewLeft + 16 && elRight <= viewRight - 16) return;
+      const targetLeft = elLeft < viewLeft + 16 ? Math.max(0, elLeft - 40) : elRight + 90 - scroller.clientWidth;
+      scroller.scrollTo?.({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
+
+    function render() {
+      const stackTower = $('stackTower');
+      const row = $('nodeRow');
+      const pointer = $('topPointer');
+      const wasPointerHidden = pointer.classList.contains('hidden');
+      const currentTop = topNode();
+
+      stackTower.innerHTML = '';
+      row.innerHTML = '';
+
+      // 1. Logical LIFO stack pane (active nodes from topIndex downward)
+      const activeNodes = state.list.slice(state.topIndex);
+      if (!activeNodes.length) {
+        stackTower.innerHTML = '<div class="stack-empty-msg">top = NULL<br><small>Stack is empty</small></div>';
+      } else {
+        activeNodes.forEach((node, idx) => {
+          const item = document.createElement('div');
+          const isTop = idx === 0;
+          const isTemp = state.tempId === node.id;
+          item.className = ['stack-item', isTop ? 'is-top' : '', isTemp ? 'is-temp' : ''].filter(Boolean).join(' ');
+          item.innerHTML = `<span>${escapeHTML(node.value)}</span>${isTop ? '<span class="stack-item-tag top">top</span>' : `<span class="stack-item-tag addr">${node.address}</span>`}`;
+          stackTower.appendChild(item);
+        });
+      }
+
+      // 2. Heap linked-list pane
+      if (!state.list.length) {
+        row.innerHTML = '<div class="empty">top is <b>NULL</b><br><small>No nodes are currently allocated in the stack.</small></div>';
+        pointer.classList.add('hidden');
+      } else {
+        if (!currentTop) pointer.classList.add('hidden');
+        else pointer.classList.remove('hidden');
+
+        state.list.forEach((node, index) => {
+          const isTop = index === state.topIndex && currentTop !== null;
+          const isTemp = state.tempId === node.id;
+          const isPendingFree = index < state.topIndex;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'node-wrap';
+          if (isTop) wrap.dataset.top = 'true';
+          if (isTemp || (state.changed && state.changed.nodeId === node.id)) wrap.dataset.focus = 'true';
+
+          const classes = [
+            'node',
+            isTop ? 'head' : '',
+            isTemp ? 'active' : '',
+            isPendingFree && !isTop ? 'unlinked' : ''
+          ].filter(Boolean).join(' ');
+
+          const changedField = state.changed && state.changed.nodeId === node.id ? state.changed.field : null;
+          wrap.innerHTML = makeNodeHTML(node, { classes, tag: isTemp ? 'temp' : '', changedField });
+          row.appendChild(wrap);
+
+          if (index < state.list.length - 1) {
+            const arrow = document.createElement('div');
+            arrow.className = 'arrow';
+            row.appendChild(arrow);
+          }
+        });
+
+        const arrow = document.createElement('div');
+        arrow.className = 'arrow';
+        row.appendChild(arrow);
+        const nullEl = document.createElement('span');
+        nullEl.className = 'null';
+        nullEl.textContent = 'NULL';
+        row.appendChild(nullEl);
+
+        const topEl = row.querySelector('.node-wrap[data-top="true"]');
+        if (topEl) {
+          if (wasPointerHidden) pointer.classList.add('instant');
+          pointer.style.left = `${topEl.offsetLeft + topEl.offsetWidth / 2}px`;
+          if (wasPointerHidden) {
+            void pointer.offsetWidth;
+            pointer.classList.remove('instant');
+          }
+        }
+        const focusEls = row.querySelectorAll('.node-wrap[data-focus="true"]');
+        if (focusEls.length) scrollHeapTo(focusEls[focusEls.length - 1]);
+      }
+
+      // 3. Candidate / freed node zone
+      const candidateZone = $('candidateZone');
+      candidateZone.classList.remove('freed');
+      if (state.candidate) {
+        candidateZone.classList.remove('hidden');
+        const changedField = state.changed?.candidate ? state.changed.field : null;
+        const nextHint = state.candidate.nextAddr !== undefined
+          ? `<div class="candidate-hint"><code>newnode-&gt;next</code> now points to <code>${formatAddr(state.candidate.nextAddr)}</code> (current <code>top</code>). Next line moves <code>top</code> here.</div>`
+          : '<div class="candidate-hint">Allocated on the heap. Will be linked above the current <code>top</code> node.</div>';
+        candidateZone.innerHTML = `<span class="candidate-label">newnode (not top yet)</span><div class="node-wrap">${makeNodeHTML(state.candidate, { classes: 'node new', tag: 'newnode', changedField })}</div>${nextHint}`;
+      } else if (state.freed) {
+        candidateZone.classList.remove('hidden');
+        candidateZone.classList.add('freed');
+        const freedDisplay = { value: state.freed.value, nextAddr: 'released', address: state.freed.address };
+        candidateZone.innerHTML = `<span class="candidate-label">released memory</span><div class="node-wrap">${makeNodeHTML(freedDisplay, { classes: 'node freed', tag: 'temp' })}</div><div class="candidate-hint"><code>free(temp)</code> returned address <code>${state.freed.address}</code> to the heap.</div>`;
+      } else {
+        candidateZone.classList.add('hidden');
+        candidateZone.innerHTML = '';
+      }
+
+      // 4. Variables board
+      const variables = [`<span class="variable ${currentTop ? 'head' : 'alert'}"><b>top</b> = ${currentTop?.address ?? 'NULL'}</span>`];
+      if (state.tempId !== null) variables.push(`<span class="variable"><b>temp</b> = ${nodeById(state.tempId)?.address ?? 'NULL'}</span>`);
+      if (state.candidate) variables.push(`<span class="variable new"><b>newnode</b> = ${state.candidate.address}</span>`);
+      $('varBoard').innerHTML = variables.join('');
+
+      $('output').textContent = state.output || 'Program output will appear here.';
+      $('runStatus').textContent = state.running ? '● program running' : '● program exited';
+      $('runStatus').classList.toggle('stopped', !state.running);
+
+      document.querySelectorAll('.code-line').forEach(el => el.classList.toggle('active', Number(el.dataset.line) === currentLine()));
+      const active = codeEl.querySelector('.active');
+      if (active) {
+        const top = active.offsetTop;
+        const bottom = top + active.offsetHeight;
+        if (top < codeEl.scrollTop + 48) {
+          codeEl.scrollTo?.({ top: Math.max(0, top - 48), behavior: 'smooth' });
+        } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 48) {
+          codeEl.scrollTo?.({ top: bottom - codeEl.clientHeight + 48, behavior: 'smooth' });
+        }
+      }
+      updateControls();
+    }
+
+    function currentLine() { return state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0; }
+    function updateControls() {
+      const hasOperation = state.steps.length > 0;
+      const hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOperation || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOperation || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOperation ? `Step ${Math.max(state.stepIndex + 1, 0)} of ${state.steps.length}` : 'No operation queued';
+      const locked = hasOperation && hasNext;
+      ['pushBtn', 'popBtn', 'displayBtn', 'exitBtn', 'sampleBtn', 'valueInput'].forEach(id => $(id).disabled = locked || !state.running);
+      $('resetBtn').disabled = false;
+    }
+
+    function makeStep(line, operation, explanation, mutate = () => {}) { return { line, operation, explanation, mutate }; }
+    function begin(steps) {
+      stopAutoplay();
+      state.steps = steps;
+      state.stepIndex = -1;
+      state.previousSnapshots = [];
+      $('operationText').textContent = steps[0]?.operation || 'Choose an operation to begin.';
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); updateControls(); return; }
+      state.previousSnapshots.push(snapshot());
+      state.stepIndex++;
+      state.changed = null;
+      const step = state.steps[state.stepIndex];
+      step.mutate();
+      $('operationText').textContent = step.operation;
+      $('explanation').innerHTML = step.explanation;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Operation complete. Choose another menu option when ready.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      restore(state.previousSnapshots.pop());
+      state.stepIndex--;
+      const next = state.steps[state.stepIndex + 1];
+      $('operationText').textContent = next?.operation || 'Choose an operation to begin.';
+      $('explanation').innerHTML = state.stepIndex < 0
+        ? 'Rewound to the start of the operation. Use <strong>Next step</strong> to replay step 1, or <strong>Clear stack</strong> to reset.'
+        : 'Rewound one step. Use <strong>Next step</strong> to replay the highlighted line.';
+      render();
+    }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      state.autoplay = setInterval(() => { if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); } else nextStep(); }, 1050);
+      render();
+    }
+    function nodeCard(value) {
+      const node = { id: state.nextId++, value, address: state.nextAddress, nextAddr: undefined };
+      state.nextAddress += 100;
+      return node;
+    }
+
+    function startPush() {
+      const raw = $('valueInput').value.trim();
+      if (raw === '') { toast('Enter an integer value before selecting Push.'); return; }
+      const value = Number(raw);
+      if (!Number.isInteger(value)) { toast('Use an integer value because the C program stores int data.'); return; }
+
+      const currentTopAddr = state.list[0]?.address ?? null;
+      const newAddr = state.nextAddress;
+
+      begin([
+        makeStep(17, 'Push onto stack', '<strong>malloc</strong> allocates one <code>struct Node</code> on the heap. <code>newnode</code> points to this uninitialized memory.', () => {
+          state.candidate = nodeCard('?');
+          state.tempId = null;
+          state.freed = null;
+        }),
+        makeStep(19, 'Push onto stack', 'The program prints <code>Enter value:</code> before reading user input.', () => setOutput('Enter value: ')),
+        makeStep(20, 'Push onto stack', `<strong>scanf</strong> reads <code>${escapeHTML(value)}</code> into local variable <code>x</code>.`, () => setOutput(`Enter value: ${value}`)),
+        makeStep(22, 'Push onto stack', `<code>newnode-&gt;data = x</code> stores <code>${escapeHTML(value)}</code> inside the newly allocated node.`, () => {
+          state.candidate.value = value;
+          state.changed = { candidate: true, field: 'data' };
+        }),
+        makeStep(23, 'Push onto stack', currentTopAddr !== null
+          ? `<strong>Link below:</strong> <code>newnode-&gt;next = top</code> points <code>newnode</code>’s <code>next</code> field at the current top node (<code>${currentTopAddr}</code>).`
+          : '<strong>Link below:</strong> <code>newnode-&gt;next = top</code> stores <code>NULL</code> because the stack is currently empty.', () => {
+          state.candidate.nextAddr = currentTopAddr;
+          state.changed = { candidate: true, field: 'next' };
+        }),
+        makeStep(24, 'Push onto stack', `<strong>Update top:</strong> <code>top = newnode</code> makes <code>${newAddr}</code> the new top of the stack.`, () => {
+          const pushed = clone(state.candidate);
+          state.list.unshift(pushed);
+          state.topIndex = 0;
+          state.candidate = null;
+          state.changed = { nodeId: pushed.id, field: 'data' };
+        })
+      ]);
+    }
+
+    function startPop() {
+      const steps = [makeStep(30, 'Pop from stack', state.list.length ? '<code>top == NULL</code> is false, so execution enters the <code>else</code> block.' : '<code>top == NULL</code> is <strong>true</strong>. The stack is empty.')];
+      if (!state.list.length) {
+        steps.push(makeStep(31, 'Pop (Underflow)', 'The supplied program prints <code>Underflow</code> and leaves <code>top</code> as <code>NULL</code>.', () => setOutput('Underflow')));
+      } else {
+        const oldTop = clone(state.list[0]);
+        const nextTop = state.list[1] ?? null;
+        steps.push(makeStep(33, 'Pop from stack', `<code>temp = top</code> saves the address of the current top node (<code>${oldTop.address}</code>) so we can free it after advancing <code>top</code>.`, () => {
+          state.tempId = oldTop.id;
+          state.freed = null;
+        }));
+        steps.push(makeStep(34, 'Pop from stack', `The supplied program prints <code>Popped ${escapeHTML(oldTop.value)}</code> using <code>temp-&gt;data</code> before moving <code>top</code>.`, () => setOutput(`Popped ${oldTop.value}`)));
+        steps.push(makeStep(35, 'Pop from stack', nextTop
+          ? `<strong>Pointer change:</strong> <code>top = top-&gt;next</code> moves <code>top</code> down to <code>${nextTop.address}</code>. <code>temp</code> still points to the unlinked node awaiting <code>free()</code>.`
+          : '<strong>Pointer change:</strong> <code>top = top-&gt;next</code> sets <code>top</code> to <code>NULL</code> because this was the only node.', () => {
+          state.topIndex = 1;
+        }));
+        steps.push(makeStep(36, 'Pop from stack', `<strong>Memory release:</strong> <code>free(temp)</code> frees address <code>${oldTop.address}</code> back to the heap.`, () => {
+          state.list.shift();
+          state.topIndex = 0;
+          state.tempId = null;
+          state.freed = oldTop;
+        }));
+      }
+      begin(steps);
+    }
+
+    function startDisplay() {
+      const valuesAtStart = clone(state.list);
+      const steps = [makeStep(41, 'Display stack', '<code>struct Node *temp = top</code> starts traversal at <code>top</code> without changing any links.', () => {
+        state.tempId = state.list[0]?.id ?? null;
+        state.freed = null;
+        state.output = '';
+      })];
+      if (!valuesAtStart.length) {
+        steps.push(makeStep(43, 'Display stack', '<code>top == NULL</code> is true because the stack is empty.'));
+        steps.push(makeStep(44, 'Display stack', 'The supplied program prints <code>Empty</code>.', () => setOutput('Empty')));
+      } else {
+        steps.push(makeStep(43, 'Display stack', '<code>top == NULL</code> is false, so execution enters the <code>else</code> block.'));
+        valuesAtStart.forEach((node, index) => {
+          steps.push(makeStep(46, 'Display stack', `At node <code>${node.address}</code>, <code>temp != NULL</code> is true.`, () => {
+            state.tempId = node.id;
+          }));
+          steps.push(makeStep(47, 'Display stack', `<code>printf("%d\\n", temp-&gt;data)</code> prints <strong>${escapeHTML(node.value)}</strong> on its own line.`, () => {
+            setOutput(`${node.value}\n`, true);
+          }));
+          steps.push(makeStep(48, 'Display stack', index < valuesAtStart.length - 1
+            ? `<code>temp = temp-&gt;next</code> moves down to <code>${valuesAtStart[index + 1].address}</code>.`
+            : '<code>temp = temp-&gt;next</code> reads <code>NULL</code> from the bottom node.', () => {
+            state.tempId = valuesAtStart[index + 1]?.id ?? null;
+          }));
+        });
+        steps.push(makeStep(46, 'Display stack', '<code>temp != NULL</code> is now false because <code>temp</code> is <code>NULL</code>. The loop ends.'));
+      }
+      begin(steps);
+    }
+
+    function startExit() {
+      begin([
+        makeStep(64, 'Exit program', '<code>exit(0)</code> ends the program cleanly. Menu controls are disabled until <strong>Clear stack</strong> restarts this visualizer.', () => {
+          state.running = false;
+          state.tempId = null;
+          state.candidate = null;
+          state.freed = null;
+          setOutput('Program exited with status 0.');
+        })
+      ]);
+    }
+
+    function clearStack() {
+      stopAutoplay();
+      Object.assign(state, {
+        list: [],
+        topIndex: 0,
+        nextId: 1,
+        nextAddress: 4800,
+        candidate: null,
+        tempId: null,
+        freed: null,
+        changed: null,
+        running: true,
+        steps: [],
+        stepIndex: -1,
+        previousSnapshots: [],
+        output: ''
+      });
+      $('operationText').textContent = 'Stack cleared: top is NULL.';
+      $('explanation').innerHTML = '<strong>Program start state:</strong> this matches <code>struct Node *top = NULL;</code> in the supplied C program. Push a value to allocate the first node.';
+      render();
+      toast('Stack cleared: top is NULL.');
+    }
+
+    function loadSample() {
+      stopAutoplay();
+      Object.assign(state, {
+        list: sampleNodes(),
+        topIndex: 0,
+        nextId: 4,
+        nextAddress: 5100,
+        candidate: null,
+        tempId: null,
+        freed: null,
+        changed: null,
+        running: true,
+        steps: [],
+        stepIndex: -1,
+        previousSnapshots: [],
+        output: ''
+      });
+      $('operationText').textContent = 'Sample stack loaded: top → 30 → 20 → 10.';
+      $('explanation').innerHTML = '<strong>Sample stack:</strong> illustrates pushing <code>10</code> (<code>4800</code>), <code>20</code> (<code>4900</code>), and <code>30</code> (<code>5000</code>), so <code>top</code> points to <code>30</code>.';
+      render();
+      toast('Loaded sample stack: top → 30 → 20 → 10.');
+    }
+
+    $('pushBtn').addEventListener('click', startPush);
+    $('popBtn').addEventListener('click', startPop);
+    $('displayBtn').addEventListener('click', startDisplay);
+    $('exitBtn').addEventListener('click', startExit);
+    $('sampleBtn').addEventListener('click', loadSample);
+    $('resetBtn').addEventListener('click', clearStack);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('valueInput').addEventListener('keydown', (event) => { if (event.key === 'Enter') startPush(); });
+    render();
+  </script>
+</body>
+</html>

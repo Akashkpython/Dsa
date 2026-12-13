@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Postfix Evaluation — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.sq-grid { display: grid; grid-template-columns: minmax(220px, 270px) minmax(0, 1fr); gap: 1rem; align-items: stretch; }
+.stack-col { display: flex; flex-direction: column; }
+.stack-frame {
+  flex: 1; display: flex; flex-direction: column; gap: 3px;
+  min-height: 220px; padding: .5rem;
+  border-left: 2px solid #486497; border-right: 2px solid #486497; border-bottom: 4px solid #597bc0;
+  border-radius: 0 0 12px 12px; background: linear-gradient(180deg, #091224, #0d1931);
+}
+.stack-slot { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto; align-items: center; gap: .4rem; min-height: 28px; }
+.slot-idx { font: 700 .72rem ui-monospace, Consolas, monospace; color: #7f93bd; text-align: right; }
+.slot-box {
+  min-height: 26px; display: flex; align-items: center; justify-content: space-between; gap: .35rem;
+  padding: .18rem .5rem; border-radius: 7px; border: 1px dashed #2b3f66; background: #0b1427;
+  font: 700 .76rem ui-monospace, Consolas, monospace; color: #5d7099; overflow: hidden;
+}
+.slot-box.filled { border-style: solid; border-color: #4f72b0; background: #142548; color: #fff; }
+.slot-box.is-top { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+.slot-box.is-iter { border-color: var(--cyan); box-shadow: 0 0 0 2px #55d7ff2d; }
+.slot-box.changed { border-color: var(--amber); background: #21365f; color: var(--amber); }
+.slot-box.stale { border-style: dashed; border-color: #6b5267; background: #151426; color: #8c7e96; }
+.ptr-pill { font: 900 .66rem ui-monospace, Consolas, monospace; padding: .14rem .36rem; border-radius: 5px; white-space: nowrap; }
+.ptr-pill.top { background: var(--green); color: #07121f; }
+.ptr-pill.iter { background: var(--cyan); color: #07121f; }
+.ptr-pill.rear { background: var(--amber); color: #07121f; }
+.ptr-pill.newp { background: var(--violet); color: #fff; }
+
+.char-strip { display: flex; flex-wrap: wrap; gap: .36rem; margin-bottom: .75rem; }
+.ch-box {
+  min-width: 36px; padding: .34rem .4rem; border-radius: 8px;
+  border: 1px solid #304771; background: #0d172e; text-align: center;
+  font: 800 .9rem ui-monospace, Consolas, monospace;
+}
+.ch-box small { display: block; font-size: .62rem; color: #7890be; margin-top: 2px; }
+.ch-box.done { border-color: #2f6c5a; background: #0e2420; color: var(--green); }
+.ch-box.cur { border-color: var(--cyan); background: #14365f; box-shadow: 0 0 0 2px #55d7ff2d; color: #fff; }
+.ch-box.err { border-color: var(--red); background: #2c1423; color: var(--red); }
+
+.node-chain { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: 118px; padding: .45rem 0; }
+.ll-node {
+  min-width: 155px; max-width: 230px; border: 1px solid #44659e; border-radius: 11px;
+  background: #122142; padding: .5rem .62rem; transition: border-color .22s, background .22s;
+}
+.ll-node.is-front { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+.ll-node.is-rear { border-color: var(--amber); box-shadow: 0 0 0 2px #ffd16626; }
+.ll-node.is-temp { border-color: var(--cyan); background: #132d53; }
+.ll-node.is-new { border-color: var(--violet); background: #211942; }
+.ll-node.is-free { border-color: var(--red); background: #2a1524; opacity: .78; }
+.ll-head { display: flex; justify-content: space-between; align-items: center; gap: .3rem; font: 700 .69rem ui-monospace, Consolas, monospace; color: var(--muted); border-bottom: 1px solid #2b426b; padding-bottom: .25rem; margin-bottom: .32rem; }
+.ll-ptrs { display: flex; flex-wrap: wrap; gap: .25rem; }
+.ll-body { font: 700 .78rem/1.38 ui-monospace, Consolas, monospace; color: #eef4ff; overflow-wrap: anywhere; }
+.ll-next { margin-top: .3rem; font: 700 .68rem ui-monospace, Consolas, monospace; color: #89a2d1; }
+.ll-arrow { font: 900 1.05rem ui-monospace, Consolas, monospace; color: var(--cyan); }
+.ll-null { font: 800 .8rem ui-monospace, Consolas, monospace; color: var(--muted); padding: .35rem .55rem; border: 1px dashed #394e78; border-radius: 8px; }
+@media (max-width: 780px) { .sq-grid { grid-template-columns: 1fr; } }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">03_Stacks • Program 13</span>
+        </div>
+        <h1><span>C</span> Postfix Evaluation Visualizer</h1>
+        <p class="subtitle">Evaluates a single-digit postfix expression using an integer operand stack <code>stack[100]</code>.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">int stack[100], top = -1</span></div>
+        <div class="controls">
+
+          <label class="input-wrap">Postfix <input id="exprInput" type="text" value="23*54*+9-" aria-label="Postfix expression"></label>
+          <button id="runBtn">▶ Evaluate Postfix</button>
+          <button id="p1Btn" class="secondary">Sample 1: 23*54*+9-</button>
+          <button id="p2Btn" class="secondary">Sample 2: 53+82-*</button>
+          <button id="resetBtn" class="secondary">Reset</button>
+    
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Ready: postfix "23*54*+9-" queued.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Postfix scanner + integer stack</span>
+          
+          <div style="margin-bottom:.75rem;">
+            <div class="sub-heading"><span>Input Expression postfix[i]</span><span>single-digit operands + operators</span></div>
+            <div id="charStrip" class="char-strip"></div>
+          </div>
+          <div class="sq-grid">
+            <div class="stack-col">
+              <div class="sub-heading"><span>Integer Stack stack[0..top]</span><span>top ↓</span></div>
+              <div id="stackFrame" class="stack-frame"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:.8rem;">
+              <div id="stagingBox" class="staging-box"></div>
+              <div id="evalHistory" class="staging-box" style="border-style:solid;border-color:#263c65;"></div>
+            </div>
+          </div>
+    
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Click Evaluate Postfix to trace pushing and popping.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>Cyan</b> marks the current expression character <code>postfix[i]</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>Green</b> marks <code>top</code> and computed operation result.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>Amber</b> marks digits converted via <code>postfix[i] - '0'</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--red)"></span><b>Red</b> shows popped operands <code>b</code> and <code>a</code>.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 13. Write a C program to evaluate a postfix expression.",
+  "#include <stdio.h>",
+  "#include <ctype.h>",
+  "",
+  "int stack[100], top = -1;",
+  "",
+  "int main() {",
+  "    char postfix[100];",
+  "    int i, a, b;",
+  "",
+  "    printf(\"Enter postfix expression with single digit operands: \");",
+  "    scanf(\"%99s\", postfix);",
+  "",
+  "    for (i = 0; postfix[i] != '\\0'; i++) {",
+  "        if (isdigit((unsigned char)postfix[i]))",
+  "            stack[++top] = postfix[i] - '0';",
+  "        else {",
+  "            b = stack[top--];",
+  "            a = stack[top--];",
+  "            switch (postfix[i]) {",
+  "                case '+': stack[++top] = a + b; break;",
+  "                case '-': stack[++top] = a - b; break;",
+  "                case '*': stack[++top] = a * b; break;",
+  "                case '/': stack[++top] = a / b; break;",
+  "            }",
+  "        }",
+  "    }",
+  "    printf(\"Result = %d\\n\", stack[top]);",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const L = {"scanf": 12, "for": 14, "isdigit": 15, "push_num": 16, "pop_b": 18, "pop_a": 19, "add": 21, "sub": 22, "mul": 23, "div": 24, "res": 28, "ret": 29};
+    const state = {
+      expr: '23*54*+9-', i: null, top: -1, stack: Array(8).fill(null), staleIdx: new Set(),
+      a: null, b: null, staging: null, hist: [], phase: 'ready', output: '',
+      operationText: 'Ready: postfix "23*54*+9-" queued.',
+      explanation: '<strong>Postfix evaluation:</strong> digits push integer values onto <code>stack</code>; operators pop <code>b</code> then <code>a</code> and push <code>a op b</code>.',
+      steps: [], stepIndex: -1, snapshots: [], autoplay: null
+    };
+    function snapshot() {
+      return clone({ expr: state.expr, i: state.i, top: state.top, stack: state.stack, a: state.a, b: state.b, staging: state.staging, hist: state.hist, phase: state.phase, output: state.output, operationText: state.operationText, explanation: state.explanation });
+    }
+    function render() {
+      const strip = $('charStrip'); strip.innerHTML = '';
+      state.expr.split('').forEach((c, idx) => {
+        const div = document.createElement('div');
+        const cls = idx === state.i ? 'cur' : (state.i !== null && idx < state.i ? 'done' : '');
+        div.className = 'ch-box ' + cls;
+        div.innerHTML = `${escapeHTML(c)}<small>i=${idx}</small>`;
+        strip.appendChild(div);
+      });
+      const sf = $('stackFrame'); sf.innerHTML = '';
+      const slots = Math.max(6, state.top + 2);
+      for (let idx = slots - 1; idx >= 0; idx--) {
+        const filled = idx <= state.top && state.stack[idx] !== null;
+        const val = filled ? state.stack[idx] : (state.stack[idx] !== null ? state.stack[idx] : 'empty');
+        const isStale = idx > state.top && state.stack[idx] !== null;
+        const row = document.createElement('div'); row.className = 'stack-slot';
+        row.innerHTML = `<span class="slot-idx">[${idx}]</span><div class="slot-box ${filled ? 'filled' : isStale ? 'stale' : ''} ${idx === state.top ? 'is-top' : ''}"><span>${escapeHTML(val)}</span></div><span>${idx === state.top ? '<span class="ptr-pill top">top</span>' : ''}</span>`;
+        sf.appendChild(row);
+      }
+      const stg = $('stagingBox'); stg.className = 'staging-box';
+      if (state.staging) {
+        stg.classList.add(state.staging.cls);
+        stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`;
+      } else {
+        stg.innerHTML = `<div class="staging-title">Operand / Operator Register</div><div class="staging-body">a = ?, b = ?</div><div class="staging-sub">Notice in <code>b = stack[top--]; a = stack[top--];</code> that the FIRST popped value is the RIGHT operand <code>b</code>!</div>`;
+      }
+      const eh = $('evalHistory');
+      eh.innerHTML = `<div class="staging-title">Completed Sub-expressions</div><div class="staging-body" style="font-size:.82rem;">${state.hist.length ? state.hist.map(escapeHTML).join(' | ') : 'None yet'}</div>`;
+      $('varBoard').innerHTML = `<span class="variable head"><b>top</b> = ${state.top}</span><span class="variable"><b>i</b> = ${state.i ?? '?'}</span><span class="variable new"><b>a</b> = ${state.a ?? '?'}</span><span class="variable new"><b>b</b> = ${state.b ?? '?'}</span>`;
+      $('operationText').textContent = state.operationText;
+      $('explanation').innerHTML = state.explanation;
+      $('output').textContent = state.output || 'Program output will appear here.';
+      const pill = $('runStatus');
+      pill.textContent = state.phase === 'done' ? '● return 0' : state.steps.length ? '● running' : '● program ready';
+      pill.classList.toggle('stopped', state.phase === 'done');
+      syncCodeHighlight(state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0);
+      const hasOps = state.steps.length > 0, hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Click "Evaluate Postfix" to begin';
+    }
+    function buildSteps() {
+      let raw = String($('exprInput').value || '').trim().replace(/\s+/g, '');
+      if (!raw || !/^[0-9+\-*/]+$/.test(raw)) {
+        raw = '23*54*+9-';
+        $('exprInput').value = raw;
+        toast('Using valid single-digit postfix expression: 23*54*+9-');
+      }
+      // Validate stack depth stays safe
+      let simTop = -1;
+      for (const ch of raw) {
+        if (/\d/.test(ch)) simTop++;
+        else {
+          if (simTop < 1) { toast('Invalid postfix: not enough operands before operator ' + ch); return []; }
+          simTop--;
+        }
+      }
+      if (simTop !== 0) { toast('Invalid postfix: stack must finish with 1 value.'); return []; }
+
+      const steps = [];
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      steps.push(makeStep(L.scanf, `Read postfix = "${raw}"`,
+        `<code>scanf("%99s", postfix)</code> stores <code>"${raw}"</code> and starts with <code>top = -1</code>.`,
+        () => {
+          state.expr = raw; state.i = null; state.top = -1; state.stack = Array(8).fill(null);
+          state.a = null; state.b = null; state.hist = []; state.phase = 'running';
+          state.output = `Enter postfix expression with single digit operands: ${raw}\n`;
+          state.staging = null;
+        }));
+
+      const simStack = [];
+      for (let idx = 0; idx < raw.length; idx++) {
+        const ch = raw[idx];
+        steps.push(makeStep(L.for, `Scan i = ${idx}: postfix[${idx}] = '${ch}'`,
+          `Inspects character <code>'${ch}'</code> at index <code>${idx}</code>.`,
+          () => { state.i = idx; state.a = null; state.b = null; }));
+        if (/\d/.test(ch)) {
+          const num = ch.charCodeAt(0) - 48;
+          simStack.push(num);
+          const snapTop = simStack.length - 1;
+          steps.push(makeStep(L.push_num, `Digit '${ch}' -> stack[++top] = ${num}`,
+            `<code>isdigit('${ch}')</code> is true. Converts ASCII <code>'${ch}' - '0' = ${num}</code> and pushes at <code>stack[${snapTop}]</code>.`,
+            () => {
+              state.top = snapTop; state.stack[snapTop] = num;
+              state.staging = { cls: 'active-push', title: 'Digit Pushed', body: `stack[${snapTop}] = ${num}`, sub: `ASCII '${ch}' converted via ch - '0'.` };
+            }));
+        } else {
+          const valB = simStack.pop();
+          const topAfterB = simStack.length - 1;
+          steps.push(makeStep(L.pop_b, `Operator '${ch}': pop b = stack[top--] -> ${valB}`,
+            `First pop fetches right operand <code>b = ${valB}</code> and lowers <code>top</code> to <code>${topAfterB}</code>.`,
+            () => {
+              state.b = valB; state.top = topAfterB;
+              state.staging = { cls: 'active-pop', title: 'First Pop -> b', body: `b = ${valB}`, sub: 'Right operand popped before left operand.' };
+            }));
+          const valA = simStack.pop();
+          const topAfterA = simStack.length - 1;
+          steps.push(makeStep(L.pop_a, `Pop a = stack[top--] -> ${valA}`,
+            `Second pop fetches left operand <code>a = ${valA}</code> and lowers <code>top</code> to <code>${topAfterA}</code>.`,
+            () => {
+              state.a = valA; state.top = topAfterA;
+              state.staging = { cls: 'active-pop', title: 'Second Pop -> a', body: `a = ${valA}, b = ${valB}`, sub: `Ready to compute ${valA} ${ch} ${valB}.` };
+            }));
+          let resVal = 0;
+          if (ch === '+') resVal = valA + valB;
+          else if (ch === '-') resVal = valA - valB;
+          else if (ch === '*') resVal = valA * valB;
+          else resVal = Math.trunc(valA / valB);
+          simStack.push(resVal);
+          const newTop = simStack.length - 1;
+          const lineKey = ch === '+' ? 'add' : ch === '-' ? 'sub' : ch === '*' ? 'mul' : 'div';
+          steps.push(makeStep(L[lineKey], `Compute ${valA} ${ch} ${valB} = ${resVal} -> push to stack[${newTop}]`,
+            `Evaluates <code>${valA} ${ch} ${valB} = ${resVal}</code> and pushes the integer result onto <code>stack[${newTop}]</code>.`,
+            () => {
+              state.top = newTop; state.stack[newTop] = resVal;
+              state.hist.push(`${valA}${ch}${valB}=${resVal}`);
+              state.staging = { cls: 'active-done', title: `case '${ch}' Pushed Result`, body: `stack[${newTop}] = ${resVal}`, sub: `Computed ${valA} ${ch} ${valB}.` };
+            }));
+        }
+      }
+      const finalAns = simStack[0];
+      steps.push(makeStep(L.res, `Print "Result = ${finalAns}"`,
+        `End of string reached. Top of stack (<code>stack[0]</code>) holds final result <strong>${finalAns}</strong>.`,
+        () => { state.i = raw.length; appendOut(`Result = ${finalAns}\n`); }));
+      steps.push(makeStep(L.ret, 'return 0', 'Evaluation complete.', () => { state.phase = 'done'; }));
+      return steps;
+    }
+
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 880;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+    function beginSteps(steps) {
+      stopAutoplay();
+      state.steps = steps;
+      state.stepIndex = -1;
+      state.snapshots = [];
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op;
+      state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Operation complete.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      Object.assign(state, clone(state.snapshots.pop()));
+      state.stepIndex--;
+      render();
+    }
+
+    function resetState() {
+      stopAutoplay();
+      const expr = String($('exprInput').value || '23*54*+9-').trim() || '23*54*+9-';
+      Object.assign(state, {
+        expr, i: null, top: -1, stack: Array(8).fill(null), a: null, b: null, staging: null, hist: [], phase: 'ready', output: '',
+        operationText: `Ready: postfix "${expr}" queued.`,
+        explanation: '<strong>Ready:</strong> click <strong>Evaluate Postfix</strong> to trace each digit push and binary operation.',
+        steps: [], stepIndex: -1, snapshots: []
+      });
+      render();
+    }
+    $('runBtn').addEventListener('click', () => { const s = buildSteps(); if (s.length) beginSteps(s); });
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('resetBtn').addEventListener('click', resetState);
+    $('p1Btn').addEventListener('click', () => { $('exprInput').value = '23*54*+9-'; beginSteps(buildSteps()); });
+    $('p2Btn').addEventListener('click', () => { $('exprInput').value = '53+82-*'; beginSteps(buildSteps()); });
+    resetState();
+    
+  </script>
+</body>
+</html>

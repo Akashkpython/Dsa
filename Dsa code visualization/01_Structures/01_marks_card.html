@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marks Card (Struct Array) — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.struct-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: .65rem;
+}
+.struct-card {
+  border: 1px dashed #324972;
+  border-radius: 11px;
+  background: #0c1528;
+  padding: .65rem .72rem;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.struct-card.filled { border-style: solid; border-color: #42649d; background: #111f3c; }
+.struct-card.is-active { border-style: solid; border-color: var(--cyan); background: #122a4e; box-shadow: 0 0 0 2px #55d7ff2d; }
+.struct-card.is-write { border-style: solid; border-color: var(--amber); background: #22231c; }
+.struct-card.is-done { border-style: solid; border-color: var(--green); background: #0f2726; }
+.sc-head { display: flex; justify-content: space-between; align-items: center; gap: .4rem; margin-bottom: .45rem; font: 800 .75rem ui-monospace, Consolas, monospace; color: var(--muted); }
+.sc-tag { font-size: .66rem; padding: .12rem .42rem; border-radius: 999px; background: #182b4d; color: var(--cyan); }
+.struct-card.is-write .sc-tag { background: #362e14; color: var(--amber); }
+.struct-card.is-done .sc-tag { background: #12362d; color: var(--green); }
+.field-list { display: grid; gap: .25rem; }
+.field-row {
+  display: flex; justify-content: space-between; align-items: center; gap: .4rem;
+  padding: .22rem .38rem; border-radius: 6px; background: #091224;
+  font: .75rem ui-monospace, Consolas, monospace;
+}
+.field-row.hi-amber { background: #2c2814; color: var(--amber); }
+.field-row.hi-cyan { background: #133152; color: var(--cyan); }
+.field-row.hi-green { background: #113228; color: var(--green); }
+.fk { color: #7f95c2; }
+.fv { color: var(--ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
+.field-row.hi-amber .fv { color: var(--amber); }
+.field-row.hi-cyan .fv { color: var(--cyan); }
+.field-row.hi-green .fv { color: var(--green); }
+.editor-drawer {
+  margin-top: .7rem; padding: .75rem; border-radius: 12px;
+  background: #0a1224; border: 1px solid #2b426b; display: none;
+}
+.editor-drawer.open { display: block; }
+.editor-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+.editor-table th { text-align: left; color: var(--muted); padding: .28rem .35rem; border-bottom: 1px solid #273c63; }
+.editor-table td { padding: .25rem .3rem; }
+.editor-table input { width: 100%; padding: .34rem .42rem; font-size: .78rem; }
+.mem-split { display: grid; gap: .85rem; }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">01_Structures • Program 01</span>
+        </div>
+        <h1><span>C</span> Marks Card Visualizer</h1>
+        <p class="subtitle">Visualizes <code>struct Student s[100]</code>: reads <code>n</code> student records, accumulates 3 marks per student in an inner <code>for</code> loop, and outputs Total and Average.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">struct Student s[100]</span></div>
+        <div class="controls">
+
+          <button id="runBtn">▶ Trace Marks Card</button>
+          <button id="toggleEditBtn" class="secondary">Edit students</button>
+          <button id="sampleBtn" class="secondary">Load sample (3)</button>
+          <button id="resetBtn" class="secondary">Reset</button>
+    
+        </div>
+
+        <div id="editorDrawer" class="editor-drawer">
+          <div class="sub-heading"><span>Editable scanf inputs (n students)</span><button id="addRowBtn" class="secondary" style="padding:.28rem .58rem;font-size:.75rem;">+ Add student</button></div>
+          <div style="overflow-x:auto;">
+            <table class="editor-table">
+              <thead><tr><th>#</th><th>USN</th><th>Name</th><th>M1</th><th>M2</th><th>M3</th><th></th></tr></thead>
+              <tbody id="editorBody"></tbody>
+            </table>
+          </div>
+        </div>
+    
+        <div class="operation"><small>Current operation</small><strong id="operationText">Ready: 3 students queued for marks card.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Struct array: s[0..n-1]</span>
+          
+          <div class="mem-split">
+            <div>
+              <div class="sub-heading"><span>Array struct Student s[0..n-1]</span><span id="arrMetaLabel">n = 3</span></div>
+              <div id="structGrid" class="struct-grid"></div>
+            </div>
+            <div id="stagingBox" class="staging-box"></div>
+          </div>
+    
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Click Trace Marks Card to begin.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>Amber card / field</b> marks active <code>scanf</code> input into <code>s[i]</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>Cyan highlight</b> traces inner loop <code>j</code> summing <code>marks[j]</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>Green card</b> marks a completed report printed with <code>%.2f</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--muted)"></span><b>Empty dashed</b> slot awaits data from <code>scanf</code>.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 1. Write a C program to display marks card of n students using structure.",
+  "#include <stdio.h>",
+  "",
+  "struct Student {",
+  "    int usn;",
+  "    char name[50];",
+  "    float marks[3];",
+  "};",
+  "",
+  "int main() {",
+  "    struct Student s[100];",
+  "    int n, i, j;",
+  "    float total;",
+  "",
+  "    printf(\"Enter number of students: \");",
+  "    scanf(\"%d\", &n);",
+  "",
+  "    for (i = 0; i < n; i++) {",
+  "        printf(\"\\nEnter USN, name and 3 marks for student %d: \", i + 1);",
+  "        scanf(\"%d %49s %f %f %f\", &s[i].usn, s[i].name,",
+  "              &s[i].marks[0], &s[i].marks[1], &s[i].marks[2]);",
+  "    }",
+  "",
+  "    printf(\"\\nMARKS CARD\\n\");",
+  "    for (i = 0; i < n; i++) {",
+  "        total = 0;",
+  "        for (j = 0; j < 3; j++)",
+  "            total += s[i].marks[j];",
+  "        printf(\"\\nUSN: %d\\nName: %s\\nMarks: %.2f %.2f %.2f\\nTotal: %.2f\\nAverage: %.2f\\n\",",
+  "               s[i].usn, s[i].name, s[i].marks[0], s[i].marks[1],",
+  "               s[i].marks[2], total, total / 3);",
+  "    }",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const DEFAULT_INPUTS = [{"usn": 101, "name": "Aarav", "marks": [85, 90, 88]}, {"usn": 102, "name": "Diya", "marks": [92, 87, 95]}, {"usn": 103, "name": "Rohan", "marks": [76, 81, 79]}];
+    let inputs = clone(DEFAULT_INPUTS);
+
+    const state = {
+      n: null,
+      i: null,
+      j: null,
+      total: null,
+      slots: [],
+      activeIdx: null,
+      activeField: null,
+      cardMode: null,
+      staging: null,
+      phase: 'ready',
+      output: '',
+      operationText: 'Ready: 3 students queued for marks card.',
+      explanation: '<strong>Ready to run:</strong> click <strong>Trace Marks Card</strong> to step through reading <code>n</code>, filling <code>s[0..n-1]</code>, summing 3 marks per student, and printing the marks card.',
+      steps: [],
+      stepIndex: -1,
+      snapshots: [],
+      autoplay: null
+    };
+
+    function snapshot() {
+      return clone({
+        n: state.n, i: state.i, j: state.j, total: state.total,
+        slots: state.slots, activeIdx: state.activeIdx, activeField: state.activeField,
+        cardMode: state.cardMode, staging: state.staging, phase: state.phase,
+        output: state.output, operationText: state.operationText, explanation: state.explanation
+      });
+    }
+
+    function renderEditor() {
+      const tbody = $('editorBody');
+      tbody.innerHTML = '';
+      inputs.forEach((st, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td><input type="number" data-k="usn" data-idx="${idx}" value="${st.usn}"></td>
+          <td><input type="text" data-k="name" data-idx="${idx}" value="${escapeHTML(st.name)}"></td>
+          <td><input type="number" step="0.5" data-k="m0" data-idx="${idx}" value="${st.marks[0]}"></td>
+          <td><input type="number" step="0.5" data-k="m1" data-idx="${idx}" value="${st.marks[1]}"></td>
+          <td><input type="number" step="0.5" data-k="m2" data-idx="${idx}" value="${st.marks[2]}"></td>
+          <td><button class="danger" data-del="${idx}" style="padding:.25rem .45rem;font-size:.72rem;" ${inputs.length <= 1 ? 'disabled' : ''}>✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const k = e.target.dataset.k;
+          if (k === 'usn') inputs[idx].usn = parseInt(e.target.value, 10) || 101;
+          else if (k === 'name') inputs[idx].name = String(e.target.value).trim().replace(/\s+/g, '_') || 'Student';
+          else inputs[idx].marks[Number(k[1])] = Number(e.target.value) || 0;
+        });
+      });
+      tbody.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          inputs.splice(Number(btn.dataset.del), 1);
+          renderEditor();
+          resetState();
+        });
+      });
+    }
+
+    function render() {
+      const grid = $('structGrid');
+      grid.innerHTML = '';
+      const count = state.slots.length;
+      $('arrMetaLabel').textContent = state.n !== null ? `n = ${state.n} active (${count} shown)` : `queued n = ${inputs.length}`;
+      for (let idx = 0; idx < count; idx++) {
+        const slot = state.slots[idx];
+        const isAct = state.activeIdx === idx;
+        const card = document.createElement('div');
+        card.className = [
+          'struct-card',
+          slot.filled ? 'filled' : '',
+          isAct && state.cardMode === 'write' ? 'is-write' : '',
+          isAct && state.cardMode === 'active' ? 'is-active' : '',
+          isAct && state.cardMode === 'done' ? 'is-done' : ''
+        ].filter(Boolean).join(' ');
+        const tag = isAct ? (state.cardMode === 'write' ? 'writing s[i]' : state.cardMode === 'done' ? 'printed' : 'reading s[i]') : (slot.filled ? 'stored' : 'empty');
+        const m0cls = isAct && state.activeField === 'm0' ? 'hi-cyan' : '';
+        const m1cls = isAct && state.activeField === 'm1' ? 'hi-cyan' : '';
+        const m2cls = isAct && state.activeField === 'm2' ? 'hi-cyan' : '';
+        const avg = slot.total !== null ? (slot.total / 3).toFixed(2) : '—';
+        card.innerHTML = `
+          <div class="sc-head"><span>s[${idx}]</span><span class="sc-tag">${tag}</span></div>
+          <div class="field-list">
+            <div class="field-row ${isAct && state.activeField === 'usn' ? 'hi-amber' : ''}"><span class="fk">.usn</span><span class="fv">${slot.filled ? slot.usn : '—'}</span></div>
+            <div class="field-row ${isAct && state.activeField === 'name' ? 'hi-amber' : ''}"><span class="fk">.name</span><span class="fv">${slot.filled ? escapeHTML(slot.name) : '—'}</span></div>
+            <div class="field-row ${m0cls}"><span class="fk">.marks[0]</span><span class="fv">${slot.filled ? Number(slot.marks[0]).toFixed(2) : '—'}</span></div>
+            <div class="field-row ${m1cls}"><span class="fk">.marks[1]</span><span class="fv">${slot.filled ? Number(slot.marks[1]).toFixed(2) : '—'}</span></div>
+            <div class="field-row ${m2cls}"><span class="fk">.marks[2]</span><span class="fv">${slot.filled ? Number(slot.marks[2]).toFixed(2) : '—'}</span></div>
+            <div class="field-row ${slot.total !== null ? 'hi-green' : ''}"><span class="fk">total / avg</span><span class="fv">${slot.total !== null ? slot.total.toFixed(2) + ' / ' + avg : '—'}</span></div>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+
+      const stg = $('stagingBox');
+      stg.className = 'staging-box';
+      if (state.staging) {
+        stg.classList.add(state.staging.cls);
+        stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`;
+      } else {
+        stg.innerHTML = `<div class="staging-title">Accumulator &amp; scanf buffer</div><div class="staging-body">Waiting for execution</div><div class="staging-sub">Each iteration fills <code>s[i]</code> fields via <code>scanf</code>, then the inner <code>j</code> loop accumulates <code>total += s[i].marks[j]</code>.</div>`;
+      }
+
+      const vars = [
+        `<span class="variable ${state.n !== null ? 'head' : ''}"><b>n</b> = ${state.n ?? '?'}</span>`,
+        `<span class="variable"><b>i</b> = ${state.i ?? '?'}</span>`,
+        `<span class="variable"><b>j</b> = ${state.j ?? '?'}</span>`,
+        `<span class="variable ${state.total !== null ? 'new' : ''}"><b>total</b> = ${state.total !== null ? state.total.toFixed(2) : '?'}</span>`
+      ];
+      $('varBoard').innerHTML = vars.join('');
+      $('operationText').textContent = state.operationText;
+      $('explanation').innerHTML = state.explanation;
+      $('output').textContent = state.output || 'Program output will appear here.';
+
+      const pill = $('runStatus');
+      pill.textContent = state.phase === 'done' ? '● return 0' : state.steps.length ? '● executing main()' : '● program ready';
+      pill.classList.toggle('stopped', state.phase === 'done');
+
+      const curLine = state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0;
+      syncCodeHighlight(curLine);
+      updateControls();
+    }
+
+    function updateControls() {
+      const hasOps = state.steps.length > 0;
+      const hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Click "Trace Marks Card" to begin';
+    }
+
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 900;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+
+    function buildSteps() {
+      const data = clone(inputs);
+      const count = data.length;
+      const steps = [];
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+
+      steps.push(makeStep(11, 'Declare struct Student s[100], scalars n, i, j, total',
+        'Allocates space for up to 100 <code>struct Student</code> records in <code>s</code> along with loop counters <code>n, i, j</code> and accumulator <code>total</code>.',
+        () => {
+          state.n = null; state.i = null; state.j = null; state.total = null;
+          state.slots = data.map(() => ({ filled: false, usn: 0, name: '', marks: [0, 0, 0], total: null }));
+          state.activeIdx = null; state.phase = 'running'; state.output = '';
+          state.staging = { cls: 'active-cyan', title: 'Stack frame main()', body: 's[100], n, i, j, total declared', sub: 'Showing the active subset of <code>s[0..' + (count - 1) + ']</code> in memory.' };
+        }));
+
+      steps.push(makeStep(16, `Read n = ${count}`,
+        `<code>scanf("%d", &amp;n)</code> reads <code>n = ${count}</code> students to process.`,
+        () => {
+          state.n = count;
+          appendOut(`Enter number of students: ${count}\n`);
+        }));
+
+      for (let idx = 0; idx < count; idx++) {
+        const st = data[idx];
+        steps.push(makeStep(18, `Input loop i = ${idx} (i < ${count})`,
+          `Loop guard <code>${idx} &lt; ${count}</code> is true; entering iteration for student #${idx + 1}.`,
+          () => {
+            state.i = idx; state.activeIdx = idx; state.cardMode = 'write'; state.activeField = null;
+            appendOut(`\nEnter USN, name and 3 marks for student ${idx + 1}: `);
+          }));
+        steps.push(makeStep(20, `Read struct Student s[${idx}]`,
+          `Stores <code>usn = ${st.usn}</code>, <code>name = "${escapeHTML(st.name)}"</code>, and <code>marks = [${st.marks.join(', ')}]</code> into <code>s[${idx}]</code>.`,
+          () => {
+            state.slots[idx] = { filled: true, usn: st.usn, name: st.name, marks: [...st.marks], total: null };
+            state.activeField = 'usn';
+            state.staging = { cls: 'active-push', title: `scanf -> s[${idx}]`, body: `${st.usn} ${st.name} ${st.marks.join(' ')}`, sub: 'All 5 fields written directly into consecutive bytes of struct array slot.' };
+            appendOut(`${st.usn} ${st.name} ${st.marks.join(' ')}\n`);
+          }));
+      }
+
+      steps.push(makeStep(24, 'Print heading "MARKS CARD"',
+        'All student records are stored in <code>s</code>. Next prints the <code>MARKS CARD</code> header.',
+        () => {
+          state.i = count; state.activeIdx = null; state.activeField = null;
+          appendOut('\nMARKS CARD\n');
+        }));
+
+      for (let idx = 0; idx < count; idx++) {
+        const st = data[idx];
+        steps.push(makeStep(26, `Student s[${idx}]: total = 0`,
+          `Resets accumulator <code>total = 0</code> before summing the 3 marks of <code>s[${idx}]</code> (<code>${escapeHTML(st.name)}</code>).`,
+          () => {
+            state.i = idx; state.j = null; state.total = 0;
+            state.activeIdx = idx; state.cardMode = 'active'; state.activeField = null;
+            state.staging = { cls: 'active-cyan', title: `Computing s[${idx}]`, body: 'total = 0.00', sub: 'Inner loop j = 0..2 adds each mark.' };
+          }));
+
+        let runningTotal = 0;
+        for (let m = 0; m < 3; m++) {
+          runningTotal += Number(st.marks[m]);
+          const snapTotal = runningTotal;
+          steps.push(makeStep(28, `j = ${m}: total += s[${idx}].marks[${m}] (${st.marks[m]})`,
+            `Adds <code>s[${idx}].marks[${m}] = ${Number(st.marks[m]).toFixed(2)}</code> to <code>total</code> -> <strong>${snapTotal.toFixed(2)}</strong>.`,
+            () => {
+              state.j = m; state.total = snapTotal; state.activeField = `m${m}`;
+              state.staging = { cls: 'active-cyan', title: `Inner loop j = ${m}`, body: `total = ${snapTotal.toFixed(2)}`, sub: `Added s[${idx}].marks[${m}]` };
+            }));
+        }
+
+        const finalTotal = runningTotal;
+        const avg = finalTotal / 3;
+        steps.push(makeStep(29, `Print marks card for ${"s[" + idx + "]"} (Total=${finalTotal.toFixed(2)}, Avg=${avg.toFixed(2)})`,
+          `Prints formatted <code>USN</code>, <code>Name</code>, 3 marks, <code>Total = ${finalTotal.toFixed(2)}</code>, and <code>Average = ${avg.toFixed(2)}</code>.`,
+          () => {
+            state.j = 3; state.activeField = null; state.cardMode = 'done';
+            state.slots[idx].total = finalTotal;
+            state.staging = { cls: 'active-done', title: `s[${idx}] Report complete`, body: `Total = ${finalTotal.toFixed(2)}, Avg = ${avg.toFixed(2)}`, sub: 'average computed inline as total / 3' };
+            appendOut(`\nUSN: ${st.usn}\nName: ${st.name}\nMarks: ${Number(st.marks[0]).toFixed(2)} ${Number(st.marks[1]).toFixed(2)} ${Number(st.marks[2]).toFixed(2)}\nTotal: ${finalTotal.toFixed(2)}\nAverage: ${avg.toFixed(2)}\n`);
+          }));
+      }
+
+      steps.push(makeStep(33, 'return 0 (program finished)',
+        'Every student marks card is printed and <code>main()</code> exits cleanly with status <code>0</code>.',
+        () => { state.phase = 'done'; state.activeIdx = null; }));
+
+      return steps;
+    }
+
+    function startSimulation() {
+      stopAutoplay();
+      state.steps = buildSteps();
+      state.stepIndex = -1;
+      state.snapshots = [];
+      nextStep();
+    }
+
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op;
+      state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Program execution finished.');
+    }
+
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      Object.assign(state, clone(state.snapshots.pop()));
+      state.stepIndex--;
+      render();
+    }
+
+    function resetState() {
+      stopAutoplay();
+      Object.assign(state, {
+        n: null, i: null, j: null, total: null,
+        slots: inputs.map(() => ({ filled: false, usn: 0, name: '', marks: [0, 0, 0], total: null })),
+        activeIdx: null, activeField: null, cardMode: null, staging: null,
+        phase: 'ready', output: '',
+        operationText: `Ready: ${inputs.length} student(s) queued for marks card.`,
+        explanation: '<strong>Ready to run:</strong> click <strong>Trace Marks Card</strong> to step line-by-line through input reading and total/average reporting.',
+        steps: [], stepIndex: -1, snapshots: []
+      });
+      render();
+    }
+
+    $('runBtn').addEventListener('click', startSimulation);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('resetBtn').addEventListener('click', resetState);
+    $('sampleBtn').addEventListener('click', () => { inputs = clone(DEFAULT_INPUTS); renderEditor(); resetState(); toast('Loaded 3 sample students.'); });
+    $('toggleEditBtn').addEventListener('click', () => $('editorDrawer').classList.toggle('open'));
+    $('addRowBtn').addEventListener('click', () => {
+      if (inputs.length >= 8) { toast('Max 8 rows in interactive editor.'); return; }
+      const nextId = (inputs[inputs.length - 1]?.usn || 100) + 1;
+      inputs.push({ usn: nextId, name: 'Student' + nextId, marks: [80, 84, 82] });
+      renderEditor();
+      resetState();
+    });
+
+    renderEditor();
+    resetState();
+    
+  </script>
+</body>
+</html>

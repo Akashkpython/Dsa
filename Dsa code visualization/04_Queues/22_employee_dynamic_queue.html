@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Employee Dynamic Queue — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.sq-grid { display: grid; grid-template-columns: minmax(220px, 270px) minmax(0, 1fr); gap: 1rem; align-items: stretch; }
+.stack-col { display: flex; flex-direction: column; }
+.stack-frame {
+  flex: 1; display: flex; flex-direction: column; gap: 3px;
+  min-height: 220px; padding: .5rem;
+  border-left: 2px solid #486497; border-right: 2px solid #486497; border-bottom: 4px solid #597bc0;
+  border-radius: 0 0 12px 12px; background: linear-gradient(180deg, #091224, #0d1931);
+}
+.stack-slot { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto; align-items: center; gap: .4rem; min-height: 28px; }
+.slot-idx { font: 700 .72rem ui-monospace, Consolas, monospace; color: #7f93bd; text-align: right; }
+.slot-box {
+  min-height: 26px; display: flex; align-items: center; justify-content: space-between; gap: .35rem;
+  padding: .18rem .5rem; border-radius: 7px; border: 1px dashed #2b3f66; background: #0b1427;
+  font: 700 .76rem ui-monospace, Consolas, monospace; color: #5d7099; overflow: hidden;
+}
+.slot-box.filled { border-style: solid; border-color: #4f72b0; background: #142548; color: #fff; }
+.slot-box.is-top { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+.slot-box.is-iter { border-color: var(--cyan); box-shadow: 0 0 0 2px #55d7ff2d; }
+.slot-box.changed { border-color: var(--amber); background: #21365f; color: var(--amber); }
+.slot-box.stale { border-style: dashed; border-color: #6b5267; background: #151426; color: #8c7e96; }
+.ptr-pill { font: 900 .66rem ui-monospace, Consolas, monospace; padding: .14rem .36rem; border-radius: 5px; white-space: nowrap; }
+.ptr-pill.top { background: var(--green); color: #07121f; }
+.ptr-pill.iter { background: var(--cyan); color: #07121f; }
+.ptr-pill.rear { background: var(--amber); color: #07121f; }
+.ptr-pill.newp { background: var(--violet); color: #fff; }
+
+.char-strip { display: flex; flex-wrap: wrap; gap: .36rem; margin-bottom: .75rem; }
+.ch-box {
+  min-width: 36px; padding: .34rem .4rem; border-radius: 8px;
+  border: 1px solid #304771; background: #0d172e; text-align: center;
+  font: 800 .9rem ui-monospace, Consolas, monospace;
+}
+.ch-box small { display: block; font-size: .62rem; color: #7890be; margin-top: 2px; }
+.ch-box.done { border-color: #2f6c5a; background: #0e2420; color: var(--green); }
+.ch-box.cur { border-color: var(--cyan); background: #14365f; box-shadow: 0 0 0 2px #55d7ff2d; color: #fff; }
+.ch-box.err { border-color: var(--red); background: #2c1423; color: var(--red); }
+
+.node-chain { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-height: 118px; padding: .45rem 0; }
+.ll-node {
+  min-width: 155px; max-width: 230px; border: 1px solid #44659e; border-radius: 11px;
+  background: #122142; padding: .5rem .62rem; transition: border-color .22s, background .22s;
+}
+.ll-node.is-front { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+.ll-node.is-rear { border-color: var(--amber); box-shadow: 0 0 0 2px #ffd16626; }
+.ll-node.is-temp { border-color: var(--cyan); background: #132d53; }
+.ll-node.is-new { border-color: var(--violet); background: #211942; }
+.ll-node.is-free { border-color: var(--red); background: #2a1524; opacity: .78; }
+.ll-head { display: flex; justify-content: space-between; align-items: center; gap: .3rem; font: 700 .69rem ui-monospace, Consolas, monospace; color: var(--muted); border-bottom: 1px solid #2b426b; padding-bottom: .25rem; margin-bottom: .32rem; }
+.ll-ptrs { display: flex; flex-wrap: wrap; gap: .25rem; }
+.ll-body { font: 700 .78rem/1.38 ui-monospace, Consolas, monospace; color: #eef4ff; overflow-wrap: anywhere; }
+.ll-next { margin-top: .3rem; font: 700 .68rem ui-monospace, Consolas, monospace; color: #89a2d1; }
+.ll-arrow { font: 900 1.05rem ui-monospace, Consolas, monospace; color: var(--cyan); }
+.ll-null { font: 800 .8rem ui-monospace, Consolas, monospace; color: var(--muted); padding: .35rem .55rem; border: 1px dashed #394e78; border-radius: 8px; }
+@media (max-width: 780px) { .sq-grid { grid-template-columns: 1fr; } }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">04_Queues • Program 22</span>
+        </div>
+        <h1><span>C</span> Employee Dynamic Queue Visualizer</h1>
+        <p class="subtitle">Simulates a dynamic FIFO linked queue of <code>struct Employee {number, name, basic}</code> with O(1) enqueue/dequeue.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">struct Employee • front & rear</span></div>
+        <div class="controls">
+<label class="input-wrap">No <input id="in_number" type="number" value="104" style="width:92px;"></label>
+          <label class="input-wrap">Name <input id="in_name" type="text" value="Diya" style="width:92px;"></label>
+          <label class="input-wrap">Basic <input id="in_basic" type="number" value="35000" style="width:92px;"></label>
+          <button id="enqBtn">1. Enqueue</button>
+          <button id="deqBtn" class="warning">2. Dequeue</button>
+          <button id="dispBtn" class="secondary">3. Display</button>
+          <button id="exitBtn" class="danger">4. Exit</button>
+          <button id="sampleBtn" class="secondary">Sample (3)</button>
+          <button id="resetBtn" class="secondary">Clear</button>
+    
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Sample queue loaded: 3 nodes (front = 0x200, rear = 0x220).</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Dynamic FIFO linked queue</span>
+          
+          <div>
+            <div class="sub-heading"><span>FIFO Linked Queue (front → ... → rear → NULL)</span><span>Enqueue at rear • Dequeue at front</span></div>
+            <div id="chain" class="node-chain"></div>
+          </div>
+          <div id="stagingBox" class="staging-box" style="margin-top:.75rem;"></div>
+    
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Try Enqueue, Dequeue, or Display.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>front</b> is the oldest node, dequeued next.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>rear</b> is the tail node where new nodes attach.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>temp</b> traverses front-to-rear in <code>display()</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--red)"></span><b>free(temp)</b> frees dequeued nodes from heap.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 22. Write a C program to implement Employee Queue dynamically.",
+  "#include <stdio.h>",
+  "#include <stdlib.h>",
+  "",
+  "struct Employee {",
+  "    int number;",
+  "    char name[50];",
+  "    float basic;",
+  "};",
+  "struct Node {",
+  "    struct Employee data;",
+  "    struct Node *next;",
+  "};",
+  "struct Node *front = NULL, *rear = NULL;",
+  "",
+  "void enqueue(struct Employee e) {",
+  "    struct Node *newNode = malloc(sizeof(struct Node));",
+  "    newNode->data = e;",
+  "    newNode->next = NULL;",
+  "    if (rear == NULL) front = rear = newNode;",
+  "    else {",
+  "        rear->next = newNode;",
+  "        rear = newNode;",
+  "    }",
+  "}",
+  "",
+  "void dequeue() {",
+  "    struct Node *temp;",
+  "    if (front == NULL) printf(\"Queue underflow\\n\");",
+  "    else {",
+  "        temp = front;",
+  "        printf(\"Deleted employee: %d\\n\", front->data.number);",
+  "        front = front->next;",
+  "        if (front == NULL) rear = NULL;",
+  "        free(temp);",
+  "    }",
+  "}",
+  "",
+  "void display() {",
+  "    struct Node *temp = front;",
+  "    if (temp == NULL) printf(\"Queue is empty\\n\");",
+  "    while (temp != NULL) {",
+  "        printf(\"No: %d  Name: %s  Basic: %.2f\\n\",",
+  "               temp->data.number, temp->data.name, temp->data.basic);",
+  "        temp = temp->next;",
+  "    }",
+  "}",
+  "",
+  "int main() {",
+  "    int choice;",
+  "    struct Employee e;",
+  "    do {",
+  "        printf(\"\\n1.Enqueue  2.Dequeue  3.Display  4.Exit\\nEnter choice: \");",
+  "        scanf(\"%d\", &choice);",
+  "        if (choice == 1) {",
+  "            printf(\"Enter number, name and basic salary: \");",
+  "            scanf(\"%d %49s %f\", &e.number, e.name, &e.basic);",
+  "            enqueue(e);",
+  "        } else if (choice == 2) dequeue();",
+  "        else if (choice == 3) display();",
+  "    } while (choice != 4);",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const L = {"malloc": 17, "empty_enq": 20, "link_enq": 22, "set_rear": 20, "deq_unf": 29, "deq_pr": 32, "deq_adv": 33, "deq_null": 34, "free": 35, "disp_emp": 41, "disp_pr": 43, "disp_adv": 45, "scanf_rec": 54, "ret": 62};
+    const SAMPLE = [{"number": 101, "name": "Aarav", "basic": 25000}, {"number": 102, "name": "Bhavna", "basic": 32000}, {"number": 103, "name": "Chetan", "basic": 28500}];
+    let addrSeq = 0x230;
+    const nextAddr = () => { const a = '0x' + addrSeq.toString(16).toUpperCase(); addrSeq += 0x10; return a; };
+    const state = {
+      nodes: SAMPLE.map((item, i) => ({ id: 'q' + i, addr: ['0x200', '0x210', '0x220'][i], data: clone(item) })),
+      tempIdx: null, newNode: null, freeIdx: null, staging: null, running: true, output: '',
+      operationText: 'Sample queue loaded: 3 nodes (front = 0x200, rear = 0x220).',
+      explanation: '<strong>FIFO Linked Queue:</strong> items enter at <code>rear</code> (enqueue) and leave from <code>front</code> (dequeue).',
+      steps: [], stepIndex: -1, snapshots: [], autoplay: null
+    };
+    function snapshot() {
+      return clone({ nodes: state.nodes, tempIdx: state.tempIdx, newNode: state.newNode, freeIdx: state.freeIdx, staging: state.staging, running: state.running, output: state.output, operationText: state.operationText, explanation: state.explanation });
+    }
+    function fmtBody(data) { return `#${data.number} ${escapeHTML(data.name)}<br>Basic: ${Number(data.basic).toFixed(2)}`; }
+    function render() {
+      const ch = $('chain'); ch.innerHTML = '';
+      state.nodes.forEach((nd, idx) => {
+        const d = document.createElement('div');
+        const isF = idx === 0, isR = idx === state.nodes.length - 1;
+        d.className = 'll-node ' + (idx === state.freeIdx ? 'is-free' : idx === state.tempIdx ? 'is-temp' : isF ? 'is-front' : isR ? 'is-rear' : '');
+        const ptrs = [
+          isF ? '<span class="ptr-pill top">front</span>' : '',
+          isR ? '<span class="ptr-pill rear">rear</span>' : '',
+          idx === state.tempIdx ? '<span class="ptr-pill iter">temp</span>' : ''
+        ].join('');
+        const nxt = idx + 1 < state.nodes.length ? state.nodes[idx + 1].addr : (state.newNode && state.newNode.linked ? state.newNode.addr : 'NULL');
+        d.innerHTML = `<div class="ll-head"><span>${nd.addr}</span><span class="ll-ptrs">${ptrs}</span></div><div class="ll-body">${fmtBody(nd.data)}</div><div class="ll-next">next → ${nxt}</div>`;
+        ch.appendChild(d);
+        if (idx + 1 < state.nodes.length) { const ar = document.createElement('span'); ar.className = 'll-arrow'; ar.textContent = '→'; ch.appendChild(ar); }
+      });
+      if (state.newNode) {
+        if (state.nodes.length) { const ar = document.createElement('span'); ar.className = 'll-arrow'; ar.textContent = '→'; ch.appendChild(ar); }
+        const n = state.newNode;
+        const d = document.createElement('div'); d.className = 'll-node is-new';
+        d.innerHTML = `<div class="ll-head"><span>${n.addr}</span><span class="ptr-pill newp">newNode</span></div><div class="ll-body">${fmtBody(n.data)}</div><div class="ll-next">next → NULL</div>`;
+        ch.appendChild(d);
+      }
+      if (!state.nodes.length && !state.newNode) {
+        ch.innerHTML = '<div class="ll-null">front = NULL, rear = NULL (empty queue)</div>';
+      } else {
+        const nl = document.createElement('span'); nl.className = 'll-arrow'; nl.textContent = '→'; ch.appendChild(nl);
+        const nu = document.createElement('div'); nu.className = 'll-null'; nu.textContent = 'NULL'; ch.appendChild(nu);
+      }
+      const stg = $('stagingBox'); stg.className = 'staging-box';
+      if (state.staging) {
+        stg.classList.add(state.staging.cls);
+        stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`;
+      } else {
+        stg.innerHTML = `<div class="staging-title">Queue Pointers</div><div class="staging-body">front = ${state.nodes[0]?.addr || 'NULL'} | rear = ${state.nodes[state.nodes.length - 1]?.addr || 'NULL'}</div><div class="staging-sub">When the last item is dequeued, <code>if (front == NULL) rear = NULL;</code> resets both pointers together!</div>`;
+      }
+      $('varBoard').innerHTML = `
+        <span class="variable head"><b>front</b> = ${state.nodes[0]?.addr || 'NULL'}</span>
+        <span class="variable new"><b>rear</b> = ${state.nodes[state.nodes.length - 1]?.addr || 'NULL'}</span>
+        <span class="variable"><b>temp</b> = ${state.tempIdx !== null && state.nodes[state.tempIdx] ? state.nodes[state.tempIdx].addr : 'NULL'}</span>
+      `;
+      $('operationText').textContent = state.operationText;
+      $('explanation').innerHTML = state.explanation;
+      $('output').textContent = state.output || 'Program output will appear here.';
+      const pill = $('runStatus');
+      pill.textContent = state.running ? '● do-while active' : '● exited (choice == 4)';
+      pill.classList.toggle('stopped', !state.running);
+      syncCodeHighlight(state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0);
+      const hasOps = state.steps.length > 0, hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Choose Enqueue / Dequeue / Display';
+      const locked = hasOps && hasNext;
+      ['enqBtn', 'deqBtn', 'dispBtn', 'exitBtn', 'sampleBtn'].forEach(id => $(id).disabled = locked || !state.running);
+    }
+    function readInputObj() {
+      return {
+        number: parseInt($('in_number').value, 10) || 1, name: String($('in_name').value || 'Diya').trim().replace(/\s+/g, '_') || 'Diya', basic: Number($('in_basic').value) || 0
+      };
+    }
+    function startEnq() {
+      const rec = readInputObj();
+      const addr = nextAddr();
+      const wasEmpty = state.nodes.length === 0;
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      beginSteps([
+        makeStep(L.scanf_rec, 'Read record via scanf()', 'Stores user fields into local struct before calling <code>enqueue()</code>.', () => {
+          appendOut(`Enter number, name and basic salary: ${rec.number} ${rec.name} ${rec.basic}\n`);
+          state.staging = { cls: 'active-push', title: 'Input Read', body: `Enter number, name and basic salary: ${rec.number} ${rec.name} ${rec.basic}\n`, sub: 'Calling enqueue().' };
+        }),
+        makeStep(L.malloc, `malloc(sizeof(struct Node)) -> ${addr}`, `Allocates new tail node at <code>${addr}</code> with <code>next = NULL</code>.`, () => {
+          state.newNode = { id: addr, addr, data: rec, linked: false };
+        }),
+        wasEmpty
+          ? makeStep(L.empty_enq, `Queue empty -> front = rear = ${addr}`, 'Since <code>rear == NULL</code>, sets both <code>front</code> and <code>rear</code> to <code>newNode</code>.', () => {
+              state.nodes.push({ id: addr, addr, data: rec });
+              state.newNode = null;
+              state.staging = { cls: 'active-done', title: 'First Node Enqueued', body: `front = rear = ${addr}`, sub: 'Queue has 1 item.' };
+            })
+          : makeStep(L.link_enq, `rear->next = newNode (${addr})`, 'Links previous tail node to <code>newNode</code>.', () => {
+              if (state.newNode) state.newNode.linked = true;
+            }),
+        ...(wasEmpty ? [] : [makeStep(L.set_rear, `rear = newNode (${addr})`, 'Advances <code>rear</code> pointer to the new tail node.', () => {
+          state.nodes.push({ id: addr, addr, data: rec });
+          state.newNode = null;
+          state.staging = { cls: 'active-done', title: 'Rear Updated', body: `rear = ${addr}`, sub: 'O(1) FIFO insertion complete.' };
+        })])
+      ]);
+    }
+    function startDeq() {
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      if (!state.nodes.length) {
+        beginSteps([makeStep(L.deq_unf, 'Dequeue failed: Queue underflow', '<code>front == NULL</code> means queue is empty.', () => { appendOut('Queue underflow\n'); })]);
+        return;
+      }
+      const rec = state.nodes[0].data, fAddr = state.nodes[0].addr, becomesEmpty = state.nodes.length === 1;
+      beginSteps([
+        makeStep(L.deq_pr, 'Print deleted node info', 'Captures <code>temp = front</code> and prints deleted key.', () => {
+          state.tempIdx = 0; appendOut(`Deleted employee: ${rec.number}\n`);
+          state.staging = { cls: 'active-pop', title: 'Dequeue at front', body: `Deleted employee: ${rec.number}\n`, sub: 'Next advances front pointer.' };
+        }),
+        makeStep(L.deq_adv, becomesEmpty ? 'front = front->next (becomes NULL)' : `front = front->next (${state.nodes[1]?.addr})`, 'Moves <code>front</code> past old head node.', () => {
+          state.freeIdx = 0;
+        }),
+        ...(becomesEmpty ? [makeStep(L.deq_null, 'front == NULL -> rear = NULL', 'Resets <code>rear = NULL</code> so queue is consistently empty.', () => {})] : []),
+        makeStep(L.free, `free(temp) (${fAddr})`, `Releases memory at <code>${fAddr}</code>.`, () => {
+          state.nodes.shift(); state.tempIdx = null; state.freeIdx = null;
+        })
+      ]);
+    }
+    function startDisp() {
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      if (!state.nodes.length) {
+        beginSteps([makeStep(L.disp_emp, 'Display: Queue is empty', '<code>temp == NULL</code>.', () => { appendOut('Queue is empty\n'); })]);
+        return;
+      }
+      const steps = [];
+      state.nodes.forEach((nd, idx) => {
+        const rec = nd.data;
+        steps.push(makeStep(L.disp_pr, `temp = ${nd.addr}: print record`, `Prints fields from node <code>${nd.addr}</code>.`, () => {
+          state.tempIdx = idx; appendOut(`No: ${rec.number}  Name: ${rec.name}  Basic: ${Number(rec.basic).toFixed(2)}\n`);
+          state.staging = { cls: 'active-cyan', title: `Visiting ${nd.addr}`, body: `No: ${rec.number}  Name: ${rec.name}  Basic: ${Number(rec.basic).toFixed(2)}\n`, sub: 'Advancing temp = temp->next.' };
+        }));
+      });
+      steps.push(makeStep(L.disp_adv, 'temp = NULL (Display done)', 'Traversal complete.', () => { state.tempIdx = null; }));
+      beginSteps(steps);
+    }
+    function startExit() { beginSteps([makeStep(L.ret, 'choice == 4 -> return 0', 'Program exits.', () => { state.running = false; })]); }
+
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 880;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+    function beginSteps(steps) {
+      stopAutoplay();
+      state.steps = steps;
+      state.stepIndex = -1;
+      state.snapshots = [];
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op;
+      state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Operation complete.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      Object.assign(state, clone(state.snapshots.pop()));
+      state.stepIndex--;
+      render();
+    }
+
+    function clearAll() { stopAutoplay(); Object.assign(state, { nodes: [], tempIdx: null, newNode: null, freeIdx: null, staging: null, running: true, output: '', steps: [], stepIndex: -1, snapshots: [], operationText: 'Queue cleared: front = rear = NULL.', explanation: 'Empty dynamic queue.' }); render(); }
+    function loadSample() { stopAutoplay(); Object.assign(state, { nodes: SAMPLE.map((item, i) => ({ id: 'q' + i, addr: ['0x200', '0x210', '0x220'][i], data: clone(item) })), tempIdx: null, newNode: null, freeIdx: null, staging: null, running: true, output: '', steps: [], stepIndex: -1, snapshots: [], operationText: 'Sample queue loaded: 3 nodes.', explanation: '3 sample queue nodes ready.' }); render(); }
+    $('enqBtn').addEventListener('click', startEnq);
+    $('deqBtn').addEventListener('click', startDeq);
+    $('dispBtn').addEventListener('click', startDisp);
+    $('exitBtn').addEventListener('click', startExit);
+    $('sampleBtn').addEventListener('click', loadSample);
+    $('resetBtn').addEventListener('click', clearAll);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    render();
+    
+  </script>
+</body>
+</html>

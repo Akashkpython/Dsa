@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doubly Linked List — C Code Visualizer</title>
+  <style>
+    :root {
+      --ink: #e8eefc;
+      --muted: #aab8d7;
+      --panel: #131b31;
+      --panel-2: #0d1427;
+      --line: #2c3b61;
+      --cyan: #55d7ff;
+      --violet: #9874ff;
+      --green: #62e6a7;
+      --amber: #ffd166;
+      --red: #ff7894;
+      --shadow: 0 14px 40px #05091688;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: #07121f;
+      font-weight: 750;
+      padding: .68rem .9rem;
+      background: var(--cyan);
+      transition: transform .15s, filter .15s, opacity .15s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    button:disabled { cursor: not-allowed; opacity: .42; }
+    button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+    button.warning { background: var(--amber); }
+    button.danger { background: var(--red); }
+    .page { max-width: 1540px; margin: auto; padding: clamp(1rem, 3vw, 2.3rem); }
+    header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1.3rem; }
+    h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2.25rem); letter-spacing: -.04em; }
+    h1 span { color: var(--cyan); }
+    .subtitle { max-width: 850px; margin: .45rem 0 0; color: var(--muted); line-height: 1.5; }
+    .status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .65rem; border-radius: 999px; font-size: .88rem; }
+    .status-pill.stopped { color: var(--red); border-color: #7f4054; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(340px, .8fr); gap: 1.1rem; }
+    .panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+    .stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+    .panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: 1rem; }
+    .panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+    .badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .45rem; border-radius: 99px; }
+    .controls { display: flex; flex-wrap: wrap; gap: .55rem; padding: .8rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+    .input-wrap { display: flex; align-items: center; gap: .4rem; color: var(--muted); padding: 0 .25rem; }
+    input { width: 83px; background: #101c35; color: var(--ink); border: 1px solid #3b5481; border-radius: 8px; padding: .61rem .5rem; }
+    .operation { margin: 1rem 0 .6rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .75rem .85rem; border-radius: 6px 11px 11px 6px; }
+    .operation small { color: var(--cyan); display: block; margin-bottom: .18rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; }
+    .operation strong { font-size: 1.02rem; }
+    .memory { position: relative; flex: 1; min-height: 256px; margin-top: .45rem; padding: 5.5rem .9rem 1.2rem; overflow-x: auto; background: #080f1e; border: 1px dashed #36517b; border-radius: 14px; scrollbar-color: #2f436b #080f1e; scrollbar-width: thin; }
+    .memory-label { position: absolute; top: .6rem; right: .85rem; color: var(--muted); font-size: .78rem; letter-spacing: .07em; text-transform: uppercase; }
+    .head-pointer { position: absolute; top: 1.9rem; z-index: 3; color: #07121f; background: var(--green); padding: .23rem .5rem; border-radius: 6px; font-size: .76rem; font-weight: 900; transform: translateX(-50%); transition: left .45s ease, opacity .25s; }
+    .head-pointer.instant { transition: opacity .25s; }
+    .head-pointer::after { content: ""; position: absolute; top: 100%; left: 50%; width: 2px; height: 18px; background: var(--green); transform: translateX(-50%); }
+    .head-pointer::before { content: ""; position: absolute; top: calc(100% + 14px); left: calc(50% - 5px); border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--green); }
+    .head-pointer.hidden { opacity: 0; pointer-events: none; }
+    .node-row { display: flex; align-items: center; min-width: max-content; min-height: 148px; }
+    .node-wrap { width: 118px; position: relative; flex: 0 0 auto; transition: transform .45s ease, opacity .45s ease; }
+    .node { overflow: hidden; border: 2px solid #4e6593; border-radius: 10px; background: #13213e; box-shadow: 0 8px 22px #0006; }
+    .node.active { border-color: var(--cyan); box-shadow: 0 0 0 3px #55d7ff2b, 0 8px 22px #0006; }
+    .node.head { border-color: var(--green); }
+    .node.head.active { border-color: var(--cyan); box-shadow: 0 0 0 3px #62e6a73d, 0 8px 22px #0006; }
+    .node.new { border-color: var(--amber); box-shadow: 0 0 0 3px #ffd1662b, 0 8px 22px #0006; }
+    .node.unlinked { border-style: dashed; border-color: var(--amber); opacity: .82; }
+    .node.freed { border-color: var(--red); opacity: .52; filter: grayscale(.3); transform: scale(.93); }
+    .cell { display: flex; justify-content: space-between; align-items: center; gap: .35rem; padding: .35rem .55rem; min-height: 36px; transition: background .25s; }
+    .cell + .cell { border-top: 1px solid #425575; }
+    .cell.changed { background: #1d3660; }
+    .cell.changed .value { color: var(--amber); }
+    .field { color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; flex-shrink: 0; }
+    .value { font-family: ui-monospace, Consolas, monospace; color: white; font-weight: 800; font-size: .86rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pointer-tag { position: absolute; top: -1.48rem; left: 50%; transform: translateX(-50%); color: var(--amber); font: 800 .76rem ui-monospace, Consolas, monospace; white-space: nowrap; }
+    .address-tag { display: block; margin-top: .38rem; color: var(--green); text-align: center; font: 800 .73rem ui-monospace, Consolas, monospace; }
+    .dbl-arrows { flex: 0 0 62px; display: flex; flex-direction: column; gap: .62rem; margin: 0 .22rem 22px; }
+    .arrow-track { display: flex; flex-direction: column; gap: .18rem; }
+    .arrow-label { font: 700 .62rem ui-monospace, Consolas, monospace; letter-spacing: .03em; text-align: center; white-space: nowrap; }
+    .next-track .arrow-label { color: var(--cyan); }
+    .prev-track .arrow-label { color: #b79eff; }
+    .arrow-line { height: 3px; position: relative; border-radius: 99px; }
+    .arrow-line.forward { background: linear-gradient(90deg, var(--violet), var(--cyan)); }
+    .arrow-line.forward::after { content: ""; position: absolute; right: -1px; top: -4.5px; border-left: 10px solid var(--cyan); border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; }
+    .arrow-line.backward { background: linear-gradient(270deg, #4f8cff, var(--violet)); }
+    .arrow-line.backward::before { content: ""; position: absolute; left: -1px; top: -4.5px; border-right: 10px solid var(--violet); border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; }
+    .arrow-track.pending .arrow-label { color: var(--muted); }
+    .arrow-track.pending .arrow-line { height: 0; margin: 1px 0; background: none; border-top: 2px dashed #5d7098; }
+    .arrow-track.pending .arrow-line::before,
+    .arrow-track.pending .arrow-line::after { display: none; }
+    .arrow-track.stale .arrow-label { color: var(--red); }
+    .arrow-track.stale .arrow-line.backward { background: linear-gradient(270deg, var(--amber), var(--red)); }
+    .arrow-track.stale .arrow-line.backward::before { border-right-color: var(--red); }
+    .end-arrow { flex: 0 0 28px; height: 3px; margin: 0 .2rem 22px; position: relative; border-radius: 99px; }
+    .end-arrow.left { background: linear-gradient(270deg, #4f8cff, var(--violet)); }
+    .end-arrow.left::before { content: ""; position: absolute; left: -1px; top: -4.5px; border-right: 10px solid var(--violet); border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; }
+    .end-arrow.right { background: linear-gradient(90deg, var(--violet), var(--cyan)); }
+    .end-arrow.right::after { content: ""; position: absolute; right: -1px; top: -4.5px; border-left: 10px solid var(--cyan); border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; }
+    .null { flex: 0 0 auto; margin-bottom: 22px; border: 1px dashed #6c7da1; color: var(--muted); border-radius: 8px; padding: .42rem .52rem; font: 800 .75rem ui-monospace, Consolas, monospace; }
+    .empty { color: var(--muted); padding: 1.5rem 1rem; text-align: center; min-width: 0; width: 100%; margin: auto; }
+    .candidate-zone { margin-top: .7rem; padding-top: 1.35rem; display: flex; align-items: center; gap: .75rem; min-height: 76px; }
+    .candidate-zone.hidden { visibility: hidden; min-height: 46px; padding-top: 0; }
+    .candidate-label { color: var(--amber); font-size: .78rem; font-weight: 800; min-width: 142px; }
+    .candidate-zone.freed .candidate-label { color: var(--red); }
+    .var-board { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
+    .variable { padding: .35rem .55rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); }
+    .variable b { color: var(--cyan); }
+    .variable.new b { color: var(--amber); }
+    .variable.head b { color: var(--green); }
+    .explanation { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; line-height: 1.45; color: #d5dff5; }
+    .explanation strong { color: var(--cyan); }
+    .stepping { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .95rem; }
+    .step-count { color: var(--muted); font-size: .86rem; }
+    .step-buttons { display: flex; gap: .45rem; }
+    .output { margin-top: .75rem; padding: .75rem .85rem; min-height: 42px; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .86rem ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; }
+    .right { overflow: hidden; }
+    .code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+    .code-header h2 { margin: 0; font-size: 1rem; }
+    .code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+    .code { position: relative; max-height: 700px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+    .code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .74rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+    .code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+    .code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+    .code-line.active::before { color: var(--cyan); font-weight: 800; }
+    .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: 1.1rem; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+    .legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+    .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+    .toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(130%); transition: transform .3s ease; z-index: 5; }
+    .toast.show { transform: translateY(0); }
+    @media (max-width: 1050px) { .layout { grid-template-columns: minmax(0, 1fr); } .stage { min-height: 0; } .code { max-height: 440px; } }
+    @media (max-width: 620px) { header { flex-direction: column; } .controls { align-items: stretch; } .input-wrap { width: 100%; } .input-wrap input { flex: 1; } .controls button { flex: 1 1 auto; } .stepping { align-items: stretch; flex-direction: column; } .step-buttons button { flex: 1; } .legend { grid-template-columns: 1fr; } .memory-label { left: .85rem; right: auto; font-size: .7rem; } .candidate-zone { flex-direction: column; align-items: flex-start; gap: 1.95rem; padding-top: .4rem; min-height: 195px; } .candidate-zone.hidden { min-height: 24px; padding-top: 0; gap: 0; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1><span>C</span> Doubly Linked List Visualizer</h1>
+        <p class="subtitle">A step-by-step model of the supplied C program: append with <code>insert()</code>, remove the first node with <code>delete()</code>, traverse with <code>display()</code>, or stop with <code>exit(0)</code>.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program running</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Doubly linked-list memory visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">NULL ⇄ head ⇄ NULL</span></div>
+        <div class="controls">
+          <label class="input-wrap">Value <input id="valueInput" type="number" step="1" inputmode="numeric" value="10" aria-label="Integer value to insert"></label>
+          <button id="insertBtn">1. Insert at end</button>
+          <button id="deleteBtn" class="warning">2. Delete head</button>
+          <button id="displayBtn" class="secondary">3. Display</button>
+          <button id="exitBtn" class="danger">4. Exit</button>
+          <button id="sampleBtn" class="secondary" title="Load a three-node example">Load sample: 10, 15, 5</button>
+          <button id="resetBtn" class="secondary" title="Return to the program's empty starting state">Clear list</button>
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Sample list loaded: 10 ⇄ 15 ⇄ 5.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Heap: dynamically allocated Node objects</span>
+          <div id="headPointer" class="head-pointer hidden">head</div>
+          <div id="nodeRow" class="node-row"></div>
+        </div>
+        <div id="candidateZone" class="candidate-zone hidden"></div>
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation"><strong>Sample list:</strong> this starts with three doubly linked nodes—10, 15, and 5—as if <code>insert()</code> had already run three times. Each node stores <code>data</code>, <code>prev</code>, and <code>next</code>, and the green addresses are illustrative. Select an operation, then use Next step or Auto play.</div>
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No operation queued</span>
+          <div class="step-buttons">
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line is the line currently being simulated.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>head</b> stores the address of the first reachable node.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>newnode</b> is allocated before it is linked.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>temp</b> walks via <code>next</code> without moving head.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--red)"></span><b>free(temp)</b> releases the old head after updating <code>head-&gt;prev</code>.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    // This source list mirrors the user's supplied program. The visualizer models it; it does not rewrite its logic.
+    const source = [
+      '/* 2. Write a C program to perform realization of Doubly Linked List. */',
+      '',
+      '#include <stdio.h>',
+      '#include <stdlib.h>',
+      '',
+      'struct Node {',
+      '    int data;',
+      '    struct Node *prev, *next;',
+      '};',
+      '',
+      'struct Node *head = NULL;',
+      '',
+      'void insert() {',
+      '    struct Node *newnode, *temp;',
+      '    int x;',
+      '',
+      '    newnode = malloc(sizeof(struct Node));',
+      '',
+      '    printf("Enter value: ");',
+      '    scanf("%d", &x);',
+      '',
+      '    newnode->data = x;',
+      '    newnode->prev = NULL;',
+      '    newnode->next = NULL;',
+      '',
+      '    if (head == NULL)',
+      '        head = newnode;',
+      '    else {',
+      '        temp = head;',
+      '',
+      '        while (temp->next != NULL)',
+      '            temp = temp->next;',
+      '',
+      '        temp->next = newnode;',
+      '        newnode->prev = temp;',
+      '    }',
+      '}',
+      '',
+      'void delete() {',
+      '    struct Node *temp;',
+      '',
+      '    if (head == NULL)',
+      '        printf("List is empty");',
+      '    else {',
+      '        temp = head;',
+      '        head = head->next;',
+      '',
+      '        if (head != NULL)',
+      '            head->prev = NULL;',
+      '',
+      '        free(temp);',
+      '        printf("Node deleted");',
+      '    }',
+      '}',
+      '',
+      'void display() {',
+      '    struct Node *temp = head;',
+      '',
+      '    if (head == NULL)',
+      '        printf("List is empty");',
+      '    else {',
+      '        while (temp != NULL) {',
+      '            printf("%d <-> ", temp->data);',
+      '            temp = temp->next;',
+      '        }',
+      '        printf("NULL");',
+      '    }',
+      '}',
+      '',
+      'int main() {',
+      '    int ch;',
+      '',
+      '    while (1) {',
+      '        printf("\\n1.Insert 2.Delete 3.Display 4.Exit\\n");',
+      '        scanf("%d", &ch);',
+      '',
+      '        switch (ch) {',
+      '            case 1: insert(); break;',
+      '            case 2: delete(); break;',
+      '            case 3: display(); break;',
+      '            case 4: exit(0);',
+      '            default: printf("Invalid choice");',
+      '        }',
+      '    }',
+      '}'
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const codeEl = $('code');
+    source.forEach((line, i) => {
+      const el = document.createElement('div');
+      el.className = 'code-line';
+      el.dataset.line = i + 1;
+      el.textContent = line || ' ';
+      codeEl.appendChild(el);
+    });
+
+    const sampleValues = [10, 15, 5];
+    const sampleList = () => sampleValues.map((value, index) => ({
+      id: index + 1,
+      value,
+      address: 4800 + index * 100,
+      prevAddr: index === 0 ? null : 4800 + (index - 1) * 100,
+      nextAddr: index === sampleValues.length - 1 ? null : 4800 + (index + 1) * 100
+    }));
+
+    const state = {
+      list: sampleList(),
+      headIndex: 0,
+      nextId: 4,
+      nextAddress: 5100,
+      candidate: null,
+      newNodeId: null,
+      tempId: null,
+      freed: null,
+      changed: null,
+      running: true,
+      steps: [],
+      stepIndex: -1,
+      previousSnapshots: [],
+      output: '',
+      autoplay: null
+    };
+
+    const clone = (data) => JSON.parse(JSON.stringify(data));
+    const snapshot = () => clone({
+      list: state.list,
+      headIndex: state.headIndex,
+      nextId: state.nextId,
+      nextAddress: state.nextAddress,
+      candidate: state.candidate,
+      newNodeId: state.newNodeId,
+      tempId: state.tempId,
+      freed: state.freed,
+      changed: state.changed,
+      running: state.running,
+      output: state.output
+    });
+    function restore(s) { Object.assign(state, clone(s)); }
+    function nodeById(id) { return state.list.find(n => n.id === id); }
+    function headNode() { return state.list[state.headIndex] ?? null; }
+    function escapeHTML(text) { return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c])); }
+    function formatAddr(addr) { return addr === null ? 'NULL' : addr === undefined ? '?' : addr; }
+    function setOutput(text, append = false) { state.output = append && state.output ? state.output + text : text; }
+    function toast(message) { const el = $('toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 3400); }
+
+    function makeNodeHTML(node, { classes = '', tag = '', changedField = null } = {}) {
+      const cell = (field, val) => `<div class="cell${changedField === field ? ' changed' : ''}"><span class="field">${field}</span><span class="value">${escapeHTML(val)}</span></div>`;
+      return `${tag ? `<span class="pointer-tag">${escapeHTML(tag)}</span>` : ''}<div class="${classes}">${cell('data', node.value ?? '?')}${cell('prev', formatAddr(node.prevAddr))}${cell('next', formatAddr(node.nextAddr))}</div><span class="address-tag">address: ${node.address}</span>`;
+    }
+
+    function scrollMemoryTo(el) {
+      if (!el) return;
+      const memory = $('memory');
+      const elLeft = el.offsetLeft;
+      const elRight = el.offsetLeft + el.offsetWidth;
+      const viewLeft = memory.scrollLeft;
+      const viewRight = viewLeft + memory.clientWidth;
+      if (elLeft >= viewLeft + 16 && elRight <= viewRight - 16) return;
+      const targetLeft = elLeft < viewLeft + 16 ? Math.max(0, elLeft - 90) : elRight + 110 - memory.clientWidth;
+      memory.scrollTo?.({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
+
+    function render() {
+      const row = $('nodeRow');
+      row.innerHTML = '';
+      const pointer = $('headPointer');
+      const wasPointerHidden = pointer.classList.contains('hidden');
+      const currentHead = headNode();
+
+      if (!state.list.length) {
+        row.innerHTML = '<div class="empty">head is <b>NULL</b><br><small>No nodes are currently linked in the list.</small></div>';
+        pointer.classList.add('hidden');
+      } else {
+        if (!currentHead) pointer.classList.add('hidden');
+        else pointer.classList.remove('hidden');
+
+        // Left NULL endpoint when the first node's prev pointer is NULL
+        if (state.list[0].prevAddr === null) {
+          const nullStart = document.createElement('span');
+          nullStart.className = 'null';
+          nullStart.textContent = 'NULL';
+          row.appendChild(nullStart);
+          const leftArrow = document.createElement('div');
+          leftArrow.className = 'end-arrow left';
+          leftArrow.title = 'prev = NULL';
+          row.appendChild(leftArrow);
+        }
+
+        state.list.forEach((node, index) => {
+          const isHead = index === state.headIndex && currentHead !== null;
+          const isTemp = state.tempId === node.id;
+          const isNew = state.newNodeId === node.id;
+          const isPendingFree = index < state.headIndex;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'node-wrap';
+          if (isHead) wrap.dataset.head = 'true';
+          if (isTemp || isNew || (state.changed && state.changed.nodeId === node.id)) wrap.dataset.focus = 'true';
+
+          const tags = [];
+          if (isTemp) tags.push('temp');
+          if (isNew) tags.push('newnode');
+
+          const classes = [
+            'node',
+            isHead ? 'head' : '',
+            isTemp ? 'active' : '',
+            isNew ? 'new' : '',
+            isPendingFree && !isHead ? 'unlinked' : ''
+          ].filter(Boolean).join(' ');
+
+          const changedField = state.changed && state.changed.nodeId === node.id ? state.changed.field : null;
+          wrap.innerHTML = makeNodeHTML(node, { classes, tag: tags.join(', '), changedField });
+          row.appendChild(wrap);
+
+          if (index < state.list.length - 1) {
+            const nextNode = state.list[index + 1];
+            const hasForward = node.nextAddr === nextNode.address;
+            const hasBackward = nextNode.prevAddr === node.address;
+            const isStalePrev = isPendingFree && hasBackward;
+
+            const conn = document.createElement('div');
+            conn.className = 'dbl-arrows';
+            conn.innerHTML = `
+              <div class="arrow-track next-track${hasForward ? '' : ' pending'}">
+                <span class="arrow-label">${hasForward ? 'next' : 'next: NULL'}</span>
+                <div class="arrow-line forward"></div>
+              </div>
+              <div class="arrow-track prev-track${hasBackward ? (isStalePrev ? ' stale' : '') : ' pending'}">
+                <div class="arrow-line backward"></div>
+                <span class="arrow-label">${hasBackward ? (isStalePrev ? 'prev→temp' : 'prev') : 'prev: NULL'}</span>
+              </div>
+            `;
+            row.appendChild(conn);
+          }
+        });
+
+        // Right NULL endpoint when the last node's next pointer is NULL
+        if (state.list[state.list.length - 1].nextAddr === null) {
+          const rightArrow = document.createElement('div');
+          rightArrow.className = 'end-arrow right';
+          rightArrow.title = 'next = NULL';
+          row.appendChild(rightArrow);
+          const nullEnd = document.createElement('span');
+          nullEnd.className = 'null';
+          nullEnd.textContent = 'NULL';
+          row.appendChild(nullEnd);
+        }
+
+        const headEl = row.querySelector('.node-wrap[data-head="true"]');
+        if (headEl) {
+          if (wasPointerHidden) pointer.classList.add('instant');
+          pointer.style.left = `${headEl.offsetLeft + headEl.offsetWidth / 2}px`;
+          if (wasPointerHidden) {
+            void pointer.offsetWidth;
+            pointer.classList.remove('instant');
+          }
+        }
+        const focusEls = row.querySelectorAll('.node-wrap[data-focus="true"]');
+        if (focusEls.length) scrollMemoryTo(focusEls[focusEls.length - 1]);
+      }
+
+      const candidateZone = $('candidateZone');
+      candidateZone.classList.remove('freed');
+      if (state.candidate) {
+        candidateZone.classList.remove('hidden');
+        const changedField = state.changed?.candidate ? state.changed.field : null;
+        candidateZone.innerHTML = `<span class="candidate-label">newnode (not linked yet)</span><div class="node-wrap">${makeNodeHTML(state.candidate, { classes: 'node new', tag: 'newnode', changedField })}</div>`;
+      } else if (state.freed) {
+        candidateZone.classList.remove('hidden');
+        candidateZone.classList.add('freed');
+        const freedDisplay = { value: state.freed.value, prevAddr: 'released', nextAddr: 'released', address: state.freed.address };
+        candidateZone.innerHTML = `<span class="candidate-label">released memory</span><div class="node-wrap">${makeNodeHTML(freedDisplay, { classes: 'node freed', tag: 'temp' })}</div>`;
+      } else {
+        candidateZone.classList.add('hidden');
+        candidateZone.innerHTML = '';
+      }
+
+      const variables = [`<span class="variable head"><b>head</b> = ${currentHead?.address ?? 'NULL'}</span>`];
+      if (state.tempId !== null) variables.push(`<span class="variable"><b>temp</b> = ${nodeById(state.tempId)?.address ?? 'NULL'}</span>`);
+      if (state.candidate) variables.push(`<span class="variable new"><b>newnode</b> = ${state.candidate.address}</span>`);
+      else if (state.newNodeId !== null) variables.push(`<span class="variable new"><b>newnode</b> = ${nodeById(state.newNodeId)?.address ?? 'NULL'}</span>`);
+      $('varBoard').innerHTML = variables.join('');
+
+      $('output').textContent = state.output || 'Program output will appear here.';
+      $('runStatus').textContent = state.running ? '● program running' : '● program exited';
+      $('runStatus').classList.toggle('stopped', !state.running);
+      document.querySelectorAll('.code-line').forEach(el => el.classList.toggle('active', Number(el.dataset.line) === currentLine()));
+      const active = codeEl.querySelector('.active');
+      if (active) {
+        const top = active.offsetTop;
+        const bottom = top + active.offsetHeight;
+        if (top < codeEl.scrollTop + 48) {
+          codeEl.scrollTo?.({ top: Math.max(0, top - 48), behavior: 'smooth' });
+        } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 48) {
+          codeEl.scrollTo?.({ top: bottom - codeEl.clientHeight + 48, behavior: 'smooth' });
+        }
+      }
+      updateControls();
+    }
+
+    function currentLine() { return state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0; }
+    function updateControls() {
+      const hasOperation = state.steps.length > 0;
+      const hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOperation || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOperation || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOperation ? `Step ${Math.max(state.stepIndex + 1, 0)} of ${state.steps.length}` : 'No operation queued';
+      const locked = hasOperation && hasNext;
+      ['insertBtn', 'deleteBtn', 'displayBtn', 'exitBtn', 'sampleBtn', 'valueInput'].forEach(id => $(id).disabled = locked || !state.running);
+      $('resetBtn').disabled = false;
+    }
+
+    function makeStep(line, operation, explanation, mutate = () => {}) { return { line, operation, explanation, mutate }; }
+    function begin(steps) {
+      stopAutoplay();
+      state.steps = steps;
+      state.stepIndex = -1;
+      state.previousSnapshots = [];
+      $('operationText').textContent = steps[0]?.operation || 'Choose an operation to begin.';
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); updateControls(); return; }
+      state.previousSnapshots.push(snapshot());
+      state.stepIndex++;
+      state.changed = null;
+      const step = state.steps[state.stepIndex];
+      step.mutate();
+      $('operationText').textContent = step.operation;
+      $('explanation').innerHTML = step.explanation;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Operation complete. Choose another menu option when ready.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      restore(state.previousSnapshots.pop());
+      state.stepIndex--;
+      const next = state.steps[state.stepIndex + 1];
+      $('operationText').textContent = next?.operation || 'Choose an operation to begin.';
+      $('explanation').innerHTML = state.stepIndex < 0
+        ? 'Rewound to the start of the operation. Use <strong>Next step</strong> to replay step 1, or <strong>Clear list</strong> to reset.'
+        : 'Rewound one step. Use <strong>Next step</strong> to replay the highlighted line.';
+      render();
+    }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      state.autoplay = setInterval(() => { if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); } else nextStep(); }, 1050);
+      render();
+    }
+    function nodeCard(value) {
+      const node = { id: state.nextId++, value, address: state.nextAddress, prevAddr: undefined, nextAddr: undefined };
+      state.nextAddress += 100;
+      return node;
+    }
+
+    function startInsert() {
+      const raw = $('valueInput').value.trim();
+      if (raw === '') { toast('Enter an integer value before selecting Insert.'); return; }
+      const value = Number(raw);
+      if (!Number.isInteger(value)) { toast('Use an integer value because the C program stores int data.'); return; }
+      const wasEmpty = state.list.length === 0;
+      const lastAtStart = state.list[state.list.length - 1];
+      const newAddr = state.nextAddress;
+      const steps = [
+        makeStep(17, 'Insert at end', '<strong>malloc</strong> reserves space on the heap for one <code>struct Node</code> (holding <code>data</code>, <code>prev</code>, and <code>next</code>). <code>newnode</code> points to this uninitialized memory.', () => {
+          state.candidate = nodeCard('?');
+          state.newNodeId = null;
+          state.tempId = null;
+          state.freed = null;
+        }),
+        makeStep(19, 'Insert at end', 'The program prints <code>Enter value:</code> before reading user input.', () => setOutput('Enter value: ')),
+        makeStep(20, 'Insert at end', `<strong>scanf</strong> reads <code>${escapeHTML(value)}</code> into local variable <code>x</code>. It has not been stored inside <code>newnode</code> yet.`, () => setOutput(`Enter value: ${value}`)),
+        makeStep(22, 'Insert at end', '<code>newnode-&gt;data = x</code> stores the input integer in the new node.', () => {
+          state.candidate.value = value;
+          state.changed = { candidate: true, field: 'data' };
+        }),
+        makeStep(23, 'Insert at end', '<code>newnode-&gt;prev = NULL</code> initializes the backward pointer to <code>NULL</code> while the node is still detached.', () => {
+          state.candidate.prevAddr = null;
+          state.changed = { candidate: true, field: 'prev' };
+        }),
+        makeStep(24, 'Insert at end', '<code>newnode-&gt;next = NULL</code> initializes the forward pointer to <code>NULL</code>, preparing this node to become the new tail.', () => {
+          state.candidate.nextAddr = null;
+          state.changed = { candidate: true, field: 'next' };
+        }),
+        makeStep(26, 'Insert at end', wasEmpty ? '<code>head == NULL</code> is true, so the new node will become the first node in the list.' : '<code>head == NULL</code> is false, so execution enters the <code>else</code> block to find the current tail.')
+      ];
+
+      if (wasEmpty) {
+        steps.push(makeStep(27, 'Insert at end', '<strong>Pointer change:</strong> <code>head = newnode</code>. Both <code>prev</code> and <code>next</code> remain <code>NULL</code> for this single-node list.', () => {
+          state.list.push(clone(state.candidate));
+          state.headIndex = 0;
+          state.candidate = null;
+        }));
+      } else {
+        steps.push(makeStep(29, 'Insert at end', '<code>temp = head</code> sets up a traversal pointer starting at the first node. <code>head</code> does not move.', () => {
+          state.tempId = state.list[0].id;
+        }));
+        for (let i = 0; i < state.list.length - 1; i++) {
+          const from = state.list[i], to = state.list[i + 1];
+          steps.push(makeStep(32, 'Insert at end', `<code>temp-&gt;next != NULL</code> is true at node #${from.id} (<code>next</code> = ${from.nextAddr}), so <code>temp = temp-&gt;next</code> moves to node #${to.id}.`, () => {
+            state.tempId = to.id;
+          }));
+        }
+        steps.push(makeStep(31, 'Insert at end', `<code>temp-&gt;next != NULL</code> is false at tail node #${lastAtStart.id} (<code>next</code> = <code>NULL</code>). The loop ends with <code>temp</code> on the tail.`, () => {
+          state.tempId = lastAtStart.id;
+        }));
+        steps.push(makeStep(34, 'Insert at end', `<strong>Forward link:</strong> <code>temp-&gt;next = newnode</code> links the old tail (<code>${lastAtStart.address}</code>) forward to <code>newnode</code> (<code>${newAddr}</code>). Notice <code>newnode-&gt;prev</code> is still <code>NULL</code> until the next line.`, () => {
+          const tail = nodeById(lastAtStart.id);
+          tail.nextAddr = state.candidate.address;
+          const inserted = clone(state.candidate);
+          state.list.push(inserted);
+          state.newNodeId = inserted.id;
+          state.candidate = null;
+          state.changed = { nodeId: tail.id, field: 'next' };
+        }));
+        steps.push(makeStep(35, 'Insert at end', `<strong>Backward link:</strong> <code>newnode-&gt;prev = temp</code> stores <code>${lastAtStart.address}</code> in <code>newnode-&gt;prev</code>, completing the doubly linked <code>⇄</code> connection.`, () => {
+          const inserted = nodeById(state.newNodeId);
+          inserted.prevAddr = lastAtStart.address;
+          state.changed = { nodeId: inserted.id, field: 'prev' };
+          state.tempId = null;
+          state.newNodeId = null;
+        }));
+      }
+      begin(steps);
+    }
+
+    function startDelete() {
+      const steps = [makeStep(42, 'Delete head', state.list.length ? '<code>head == NULL</code> is false, so execution enters the <code>else</code> block.' : '<code>head == NULL</code> is true. There is no node to delete.')];
+      if (!state.list.length) {
+        steps.push(makeStep(43, 'Delete head', 'The supplied program prints <code>List is empty</code> and leaves <code>head</code> as <code>NULL</code>.', () => setOutput('List is empty')));
+      } else {
+        const oldHead = clone(state.list[0]);
+        const hasSecond = state.list.length > 1;
+        steps.push(makeStep(45, 'Delete head', '<code>temp = head</code> saves the address of the current head node so we can free it after advancing <code>head</code>.', () => {
+          state.tempId = oldHead.id;
+          state.freed = null;
+        }));
+        steps.push(makeStep(46, 'Delete head', hasSecond ? `<strong>Pointer change:</strong> <code>head = head-&gt;next</code> moves <code>head</code> to <code>${state.list[1].address}</code>. Notice the new head’s <code>prev</code> still points back to <code>temp</code> (${oldHead.address})!` : '<strong>Pointer change:</strong> <code>head = head-&gt;next</code> sets <code>head</code> to <code>NULL</code> because this was the only node.', () => {
+          state.headIndex = 1;
+        }));
+        steps.push(makeStep(48, 'Delete head', hasSecond ? '<code>head != NULL</code> is true, so the program must clear the new head’s backward pointer before freeing <code>temp</code>.' : '<code>head != NULL</code> is false because <code>head</code> is now <code>NULL</code>. Skipping <code>head-&gt;prev = NULL</code> avoids a null-pointer dereference.'));
+        if (hasSecond) {
+          steps.push(makeStep(49, 'Delete head', '<strong>Pointer change:</strong> <code>head-&gt;prev = NULL</code> detaches the backward link to <code>temp</code>, making the new first node a valid doubly linked head.', () => {
+            const newHead = headNode();
+            newHead.prevAddr = null;
+            state.changed = { nodeId: newHead.id, field: 'prev' };
+          }));
+        }
+        steps.push(makeStep(51, 'Delete head', '<strong>Memory release:</strong> <code>free(temp)</code> returns the old head node’s heap memory back to the system.', () => {
+          state.list.shift();
+          state.headIndex = 0;
+          state.tempId = null;
+          state.freed = oldHead;
+        }));
+        steps.push(makeStep(52, 'Delete head', 'The supplied program prints <code>Node deleted</code>.', () => setOutput('Node deleted')));
+      }
+      begin(steps);
+    }
+
+    function startDisplay() {
+      const valuesAtStart = clone(state.list);
+      const steps = [makeStep(57, 'Display traversal', '<code>struct Node *temp = head</code> starts a read-only pointer at <code>head</code>. Traversal never modifies <code>prev</code> or <code>next</code>.', () => {
+        state.tempId = state.list[0]?.id ?? null;
+        state.freed = null;
+        state.output = '';
+      })];
+      if (!valuesAtStart.length) {
+        steps.push(makeStep(59, 'Display traversal', '<code>head == NULL</code> is true because the list has no nodes.'));
+        steps.push(makeStep(60, 'Display traversal', 'The supplied program prints <code>List is empty</code>.', () => setOutput('List is empty')));
+      } else {
+        valuesAtStart.forEach((node, index) => {
+          steps.push(makeStep(62, 'Display traversal', `At node #${node.id}, <code>temp != NULL</code> is true. The loop body prints its data.`, () => {
+            state.tempId = node.id;
+          }));
+          steps.push(makeStep(63, 'Display traversal', `<code>printf("%d &lt;-&gt; ", temp-&gt;data)</code> appends <strong>${escapeHTML(node.value)} &lt;-&gt;</strong> to the output.`, () => {
+            setOutput(`${node.value} <-> `, true);
+          }));
+          steps.push(makeStep(64, 'Display traversal', index < valuesAtStart.length - 1 ? '<code>temp = temp-&gt;next</code> advances <code>temp</code> to the next node.' : '<code>temp = temp-&gt;next</code> reads <code>NULL</code> from the tail node, ending the loop.', () => {
+            state.tempId = valuesAtStart[index + 1]?.id ?? null;
+          }));
+        });
+        steps.push(makeStep(66, 'Display traversal', 'After the loop finishes, the supplied program prints the final <code>NULL</code>.', () => setOutput('NULL', true)));
+      }
+      begin(steps);
+    }
+
+    function startExit() {
+      begin([makeStep(81, 'Exit program', '<code>exit(0)</code> ends the program cleanly. Menu operations are disabled until <strong>Clear list</strong> restarts this visualizer.', () => {
+        state.running = false;
+        state.tempId = null;
+        state.candidate = null;
+        state.newNodeId = null;
+        state.freed = null;
+        setOutput('Program exited with status 0.');
+      })]);
+    }
+
+    function clearList() {
+      stopAutoplay();
+      Object.assign(state, {
+        list: [],
+        headIndex: 0,
+        nextId: 1,
+        nextAddress: 4800,
+        candidate: null,
+        newNodeId: null,
+        tempId: null,
+        freed: null,
+        changed: null,
+        running: true,
+        steps: [],
+        stepIndex: -1,
+        previousSnapshots: [],
+        output: ''
+      });
+      $('operationText').textContent = 'List cleared: head is NULL.';
+      $('explanation').innerHTML = '<strong>Program start state:</strong> this matches <code>struct Node *head = NULL;</code> in the supplied program. Insert a value to create the first node.';
+      render();
+      toast('List cleared: head is NULL.');
+    }
+
+    function loadSample() {
+      stopAutoplay();
+      Object.assign(state, {
+        list: sampleList(),
+        headIndex: 0,
+        nextId: 4,
+        nextAddress: 5100,
+        candidate: null,
+        newNodeId: null,
+        tempId: null,
+        freed: null,
+        changed: null,
+        running: true,
+        steps: [],
+        stepIndex: -1,
+        previousSnapshots: [],
+        output: ''
+      });
+      $('operationText').textContent = 'Sample list loaded: 10 ⇄ 15 ⇄ 5.';
+      $('explanation').innerHTML = '<strong>Sample list:</strong> this illustrates the result of running <code>insert()</code> three times. Each node stores <code>data</code>, <code>prev</code>, and <code>next</code> so you can see both links at every address.';
+      render();
+      toast('Loaded sample nodes: 10 ⇄ 15 ⇄ 5.');
+    }
+
+    $('insertBtn').addEventListener('click', startInsert);
+    $('deleteBtn').addEventListener('click', startDelete);
+    $('displayBtn').addEventListener('click', startDisplay);
+    $('exitBtn').addEventListener('click', startExit);
+    $('sampleBtn').addEventListener('click', loadSample);
+    $('resetBtn').addEventListener('click', clearList);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('valueInput').addEventListener('keydown', (event) => { if (event.key === 'Enter') startInsert(); });
+    render();
+  </script>
+</body>
+</html>

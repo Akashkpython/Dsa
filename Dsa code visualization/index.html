@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DSA Lab Visualizations — Progress &amp; Directory</title>
+  <style>
+    :root {
+      --ink: #e8eefc;
+      --muted: #aab8d7;
+      --panel: #131b31;
+      --panel-2: #0d1427;
+      --line: #2c3b61;
+      --cyan: #55d7ff;
+      --violet: #9874ff;
+      --green: #62e6a7;
+      --amber: #ffd166;
+      --shadow: 0 14px 40px #05091688;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 32rem), #080d1c;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    .page { max-width: 1280px; margin: auto; padding: clamp(.9rem, 3vw, 2.3rem); overflow-x: hidden; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1.4rem; }
+    h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.3rem); letter-spacing: -.04em; }
+    h1 span { color: var(--cyan); }
+    .subtitle { max-width: 780px; margin: .45rem 0 0; color: var(--muted); line-height: 1.5; }
+    .summary-pill {
+      white-space: nowrap;
+      border: 1px solid #3a5688;
+      background: #14203b;
+      color: var(--cyan);
+      padding: .5rem .85rem;
+      border-radius: 999px;
+      font: 750 .9rem ui-monospace, Consolas, monospace;
+    }
+
+    .toolbar {
+      background: linear-gradient(150deg, #17213c, var(--panel-2));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 1rem 1.15rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: .85rem;
+    }
+    .progress-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; font-size: .9rem; color: var(--muted); }
+    .progress-top strong { color: var(--ink); }
+    .progress-track { height: 12px; border-radius: 999px; background: #091122; border: 1px solid #2b4068; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); width: 100%; transition: width .25s ease; }
+
+    .filters { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; }
+    .search-box {
+      flex: 1 1 250px;
+      background: #0d162c;
+      color: var(--ink);
+      border: 1px solid #395282;
+      border-radius: 10px;
+      padding: .58rem .8rem;
+      min-width: 0;
+      width: 100%;
+    }
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .tab-btn {
+      cursor: pointer;
+      border: 1px solid #3a5280;
+      background: #15223f;
+      color: var(--muted);
+      border-radius: 9px;
+      padding: .5rem .8rem;
+      font-weight: 700;
+      font-size: .86rem;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .tab-btn.active { background: var(--cyan); color: #07121f; border-color: var(--cyan); }
+
+    .folders { display: flex; flex-direction: column; gap: 1rem; }
+    .folder-card {
+      background: linear-gradient(150deg, #16203a, var(--panel-2));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .folder-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: .5rem;
+      padding: .85rem 1.1rem;
+      background: #0d152a;
+      border-bottom: 1px solid #25375c;
+    }
+    .folder-title { font: 800 1rem ui-monospace, Consolas, monospace; color: var(--ink); }
+    .folder-count { font: 700 .78rem ui-monospace, Consolas, monospace; padding: .2rem .55rem; border-radius: 999px; border: 1px solid #314b78; color: var(--muted); }
+    .folder-count.has-done { color: var(--green); border-color: #2f7a5c; background: #102624; }
+
+    .prog-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; padding: .9rem 1.1rem; }
+    .prog-item {
+      min-width: 0;
+      border: 1.5px solid #283b62;
+      border-radius: 12px;
+      background: #0b1326;
+      padding: .75rem .85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: .45rem;
+      transition: border-color .15s, transform .15s;
+    }
+    .prog-item.done { border-color: #2e7059; background: #0f2027; }
+    .prog-item.done:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .prog-top { display: flex; justify-content: space-between; align-items: start; gap: .5rem; min-width: 0; }
+    .prog-name { font: 800 .86rem ui-monospace, Consolas, monospace; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+    .prog-item.done .prog-name { color: var(--cyan); }
+    .status-tag {
+      flex-shrink: 0;
+      font: 800 .68rem ui-monospace, Consolas, monospace;
+      padding: .16rem .45rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .status-tag.done { background: #12362b; color: var(--green); border: 1px solid #2f7a5c; }
+    .status-tag.pending { background: #261e12; color: var(--amber); border: 1px solid #6b5628; }
+    .prog-desc { font-size: .82rem; color: var(--muted); line-height: 1.4; }
+    .prog-meta { display: flex; flex-wrap: wrap; gap: .35rem .7rem; align-items: center; font: 700 .72rem ui-monospace, Consolas, monospace; color: #8da2cd; min-width: 0; overflow-wrap: anywhere; }
+    .note-pill { color: #d4bfff; background: #211942; border: 1px solid #4d3b8a; padding: .1rem .38rem; border-radius: 5px; max-width: 100%; overflow-wrap: anywhere; }
+    .open-link { color: var(--cyan); font-weight: 800; }
+    .empty-msg { padding: 1.4rem; text-align: center; color: var(--muted); }
+
+    @media (max-width: 820px) { .prog-list { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 600px) {
+      .filters { align-items: stretch; }
+      .search-box { flex: 1 1 100%; width: 100%; }
+      .filter-tabs button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1><span>DSA</span> Code Visualizations Index</h1>
+        <p class="subtitle">All 40 interactive C visualizers are organized in the exact 8-folder structure and numbered filenames of <code>Dsa lab final</code>. Open any program below to step through its C code, variables, memory structures, and output.</p>
+      </div>
+      <div id="summaryPill" class="summary-pill">40 / 40 completed</div>
+    </header>
+
+    <section class="toolbar" aria-label="Progress and filters">
+      <div class="progress-top">
+        <span id="progressText"><strong>40 completed</strong> • 0 pending out of 40 lab programs</span>
+        <span id="pctText">100%</span>
+      </div>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      <div class="filters">
+        <input id="searchInput" class="search-box" type="search" placeholder="Search by program number, filename, or topic (e.g. stack, 25, dijkstra, sort)..." aria-label="Filter DSA programs">
+        <div class="filter-tabs" role="group" aria-label="Status filter">
+          <button class="tab-btn active" data-filter="all">All (40)</button>
+          <button class="tab-btn" data-filter="done">Completed (40)</button>
+          <button class="tab-btn" data-filter="pending">Pending (0)</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="foldersContainer" class="folders" aria-label="DSA topic folders"></section>
+  </main>
+
+  <script>
+    const catalog = [
+      {
+        folder: '01_Structures',
+        label: '01_Structures',
+        items: [
+          { num: 1, name: '01_marks_card.html', cFile: '01_marks_card.c', done: true, desc: 'Display marks card of n students using structure.' },
+          { num: 2, name: '02_salary_report.html', cFile: '02_salary_report.c', done: true, desc: 'Display salary report of 10 employees using structure.' },
+          { num: 3, name: '03_book_details.html', cFile: '03_book_details.c', done: true, desc: 'Accept and display details of 10 books using structure.' },
+          { num: 4, name: '04_car_details.html', cFile: '04_car_details.c', done: true, desc: 'Accept and display details of 10 cars using structure.' }
+        ]
+      },
+      {
+        folder: '02_Recursion',
+        label: '02_Recursion',
+        items: [
+          { num: 5, name: '05_factorial.html', cFile: '05_factorial.c', done: true, desc: 'Recursive program to find factorial of a number.' },
+          { num: 6, name: '06_fibonacci.html', cFile: '06_fibonacci.c', done: true, desc: 'Recursive program to find Fibonacci value of a number.' },
+          { num: 7, name: '07_multiplication.html', cFile: '07_multiplication.c', done: true, desc: 'Recursive multiplication of two numbers.' },
+          { num: 8, name: '08_gcd.html', cFile: '08_gcd.c', done: true, desc: 'Recursive program to find GCD of two numbers.' },
+          { num: 9, name: '09_towers_of_hanoi.html', cFile: '09_towers_of_hanoi.c', done: true, desc: 'Recursive solution for Towers of Hanoi.' }
+        ]
+      },
+      {
+        folder: '03_Stacks',
+        label: '03_Stacks',
+        items: [
+          { num: 10, name: '10_integer_static_stack.html', cFile: '10_integer_static_stack.c', done: true, was: 'Static_stack.html', note: 'Legacy prompt (MAX 10, s[MAX])', desc: 'Integer static stack using array.' },
+          { num: 11, name: '11_integer_dynamic_stack.html', cFile: '11_integer_dynamic_stack.c', done: true, was: 'Dynamic_stack.html', desc: 'Integer dynamic stack using linked nodes.' },
+          { num: 12, name: '12_infix_to_postfix.html', cFile: '12_infix_to_postfix.c', done: true, was: 'infix_to_postfix.html', note: 'Legacy prompt (+ - * /)', desc: 'Convert an infix expression into postfix form.' },
+          { num: 13, name: '13_postfix_evaluation.html', cFile: '13_postfix_evaluation.c', done: true, desc: 'Evaluate a postfix expression using stack.' },
+          { num: 14, name: '14_validate_infix.html', cFile: '14_validate_infix.c', done: true, desc: 'Validate an infix expression.' },
+          { num: 15, name: '15_student_static_stack.html', cFile: '15_student_static_stack.c', done: true, desc: 'Implement Student stack statically.' },
+          { num: 16, name: '16_student_dynamic_stack.html', cFile: '16_student_dynamic_stack.c', done: true, was: 'stud_stack.html', note: 'Legacy prompt (roll, name, marks)', desc: 'Implement Student stack dynamically.' },
+          { num: 17, name: '17_employee_dynamic_stack.html', cFile: '17_employee_dynamic_stack.c', done: true, desc: 'Employee dynamic stack with salary report.' },
+          { num: 18, name: '18_employee_static_stack.html', cFile: '18_employee_static_stack.c', done: true, desc: 'Implement Employee stack statically.' }
+        ]
+      },
+      {
+        folder: '04_Queues',
+        label: '04_Queues',
+        items: [
+          { num: 19, name: '19_integer_static_queue.html', cFile: '19_integer_static_queue.c', done: true, was: 'static_queue.html', note: 'Legacy prompt (MAX 10, f=-1, r=-1)', desc: 'Integer static queue using array.' },
+          { num: 20, name: '20_integer_dynamic_queue.html', cFile: '20_integer_dynamic_queue.c', done: true, was: 'dynami_queue.html', desc: 'Integer dynamic queue using linked nodes.' },
+          { num: 21, name: '21_student_dynamic_queue.html', cFile: '21_student_dynamic_queue.c', done: true, was: 'stud_queue.html', note: 'Legacy prompt (roll, name, marks)', desc: 'Implement Student queue dynamically.' },
+          { num: 22, name: '22_employee_dynamic_queue.html', cFile: '22_employee_dynamic_queue.c', done: true, desc: 'Implement Employee queue dynamically.' },
+          { num: 23, name: '23_vehicle_dynamic_queue.html', cFile: '23_vehicle_dynamic_queue.c', done: true, desc: 'Implement Vehicle queue dynamically.' },
+          { num: 24, name: '24_book_dynamic_queue.html', cFile: '24_book_dynamic_queue.c', done: true, desc: 'Implement Book queue dynamically.' }
+        ]
+      },
+      {
+        folder: '05_Linked_Lists',
+        label: '05_Linked_Lists',
+        items: [
+          { num: 25, name: '25_singly_linked_list.html', cFile: '25_singly_linked_list.c', done: true, was: 'singlylink.html', note: 'Legacy prompt (insert end / delete head)', desc: 'Realization of Singly linked list.' },
+          { num: 26, name: '26_doubly_linked_list.html', cFile: '26_doubly_linked_list.c', done: true, was: 'doublylink.html', desc: 'Realization of Doubly linked list.' },
+          { num: 27, name: '27_circular_singly_linked_list.html', cFile: '27_circular_singly_linked_list.c', done: true, desc: 'Insert-left/right and Delete-left/right on Circular Singly linked list.' },
+          { num: 28, name: '28_circular_doubly_linked_list.html', cFile: '28_circular_doubly_linked_list.c', done: true, desc: 'Insert-left/right and Delete-left/right on Circular Doubly linked list.' }
+        ]
+      },
+      {
+        folder: '06_Sorting',
+        label: '06_Sorting',
+        items: [
+          { num: 29, name: '29_selection_sort.html', cFile: '29_selection_sort.c', done: true, desc: 'Sort an array of n elements using Selection Sort.' },
+          { num: 30, name: '30_quick_sort.html', cFile: '30_quick_sort.c', done: true, desc: 'Sort an array of n elements using Quick Sort.' },
+          { num: 31, name: '31_insertion_sort.html', cFile: '31_insertion_sort.c', done: true, desc: 'Sort an array of n elements using Insertion Sort.' },
+          { num: 32, name: '32_shell_sort.html', cFile: '32_shell_sort.c', done: true, desc: 'Sort an array of n elements using Shell Sort.' },
+          { num: 33, name: '33_merge_sort.html', cFile: '33_merge_sort.c', done: true, desc: 'Sort an array of n elements using Merge Sort.' }
+        ]
+      },
+      {
+        folder: '07_Searching',
+        label: '07_Searching',
+        items: [
+          { num: 34, name: '34_sequential_search.html', cFile: '34_sequential_search.c', done: true, desc: 'Search an element using Sequential Search.' },
+          { num: 35, name: '35_binary_search.html', cFile: '35_binary_search.c', done: true, desc: 'Search an element using Binary Search.' },
+          { num: 36, name: '36_interpolation_search.html', cFile: '36_interpolation_search.c', done: true, desc: 'Search an element using Interpolation Search.' }
+        ]
+      },
+      {
+        folder: '08_Trees',
+        label: '08_Trees',
+        items: [
+          { num: 37, name: '37_binary_search_tree.html', cFile: '37_binary_search_tree.c', done: true, desc: 'Create a binary search tree and display node contents.' },
+          { num: 38, name: '38_tree_traversals.html', cFile: '38_tree_traversals.c', done: true, desc: 'Implement three tree traversal methods.' },
+          { num: 39, name: '39_tree_sort.html', cFile: '39_tree_sort.c', done: true, desc: 'Sort an array of n elements using Binary Tree Sort.' },
+          { num: 40, name: '40_heap_sort.html', cFile: '40_heap_sort.c', done: true, desc: 'Sort an array of n elements using Heap Sort.' }
+        ]
+      }
+    ];
+
+    let activeFilter = 'all';
+    const container = document.getElementById('foldersContainer');
+    const searchInput = document.getElementById('searchInput');
+
+    function renderCatalog() {
+      const q = searchInput.value.trim().toLowerCase();
+      const blocks = [];
+
+      catalog.forEach(group => {
+        const doneCount = group.items.filter(x => x.done).length;
+        const filtered = group.items.filter(item => {
+          if (activeFilter === 'done' && !item.done) return false;
+          if (activeFilter === 'pending' && item.done) return false;
+          if (!q) return true;
+          const hay = `${group.folder} ${item.num} ${item.name} ${item.cFile} ${item.desc} ${item.was || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+        if (!filtered.length) return;
+
+        const cards = filtered.map(item => {
+          const href = `${group.folder}/${item.name}`;
+          const head = item.done
+            ? `<a class="prog-name" href="${href}">${item.name}</a><span class="status-tag done">Completed</span>`
+            : `<span class="prog-name">${item.name}</span><span class="status-tag pending">Pending</span>`;
+          const metaParts = [
+            `<span>C source: ${group.folder}/${item.cFile}</span>`
+          ];
+          if (item.was) metaParts.push(`<span class="note-pill">renamed from ${item.was}</span>`);
+          if (item.note) metaParts.push(`<span>${item.note}</span>`);
+          if (item.done) metaParts.push(`<a class="open-link" href="${href}">Open visualizer →</a>`);
+          return `
+            <article class="prog-item ${item.done ? 'done' : 'pending'}">
+              <div class="prog-top">${head}</div>
+              <div class="prog-desc">${item.desc}</div>
+              <div class="prog-meta">${metaParts.join('')}</div>
+            </article>
+          `;
+        }).join('');
+
+        blocks.push(`
+          <section class="folder-card">
+            <div class="folder-head">
+              <span class="folder-title">${group.label}/</span>
+              <span class="folder-count ${doneCount ? 'has-done' : ''}">${doneCount} / ${group.items.length} completed</span>
+            </div>
+            <div class="prog-list">${cards}</div>
+          </section>
+        `);
+      });
+
+      container.innerHTML = blocks.join('') || '<div class="folder-card empty-msg">No matching DSA programs found.</div>';
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        renderCatalog();
+      });
+    });
+
+    searchInput.addEventListener('input', renderCatalog);
+    renderCatalog();
+  </script>
+</body>
+</html>

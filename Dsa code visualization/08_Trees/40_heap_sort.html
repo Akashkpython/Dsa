@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heap Sort (Max Heap) — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.tree-svg-wrap { border: 1px solid #263c65; border-radius: 12px; background: #091122; overflow-x: auto; padding: .35rem; }
+.trav-grid { display: grid; gap: .45rem; }
+.trav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .42rem .6rem; border-radius: 9px; background: #0b1428; border: 1px solid #283f6a; font: 700 .78rem ui-monospace, Consolas, monospace; }
+.trav-lbl { min-width: 82px; color: var(--muted); text-transform: uppercase; font-size: .7rem; }
+.trav-lbl.act { color: var(--cyan); }
+.trav-chip { padding: .16rem .45rem; border-radius: 6px; background: #14264a; border: 1px solid #3f6099; color: #eef4ff; }
+.trav-chip.green { border-color: var(--green); background: #112f28; color: var(--green); }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">08_Trees • Program 40</span>
+        </div>
+        <h1><span>C</span> Heap Sort Visualizer</h1>
+        <p class="subtitle">Visualizes array-backed Max-Heap Sort simultaneously in <code>a[0..n-1]</code> and its complete binary tree representation <code>2*i+1, 2*i+2</code>.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">Build Max-Heap -> Extract Max</span></div>
+        <div class="controls">
+
+          <label class="input-wrap">Array a[] <input id="arrInput" type="text" class="wide" value="12, 11, 13, 5, 6, 7, 19"></label>
+          <button id="runBtn">▶ Trace Heap Sort</button>
+          <button id="sampleBtn" class="secondary">Sample</button>
+          <button id="resetBtn" class="secondary">Reset</button>
+        
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Ready: Max-Heap Sort queued.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Complete Binary Heap SVG + array a[0..n-1]</span>
+          
+          <div style="display:grid;gap:.75rem;">
+            <div class="tree-svg-wrap"><svg id="treeSvg" viewBox="0 0 660 220" width="100%" style="min-width:460px;height:auto;display:block;"></svg></div>
+            <div>
+              <div class="sub-heading"><span>Array Representation a[0..n-1]</span><span>green suffix = extracted &amp; sorted</span></div>
+              <div id="arrRow" class="array-row"></div>
+            </div>
+            <div id="stagingBox" class="staging-box"></div>
+          </div>
+        
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Click Trace Heap Sort to begin.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>Cyan (i)</b> is the parent node currently sifted by <code>heapify</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--violet)"></span><b>Violet (L / R)</b> are children at <code>2*i+1</code> and <code>2*i+2</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>Amber (max)</b> identifies the largest key among parent &amp; children.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>Green suffix</b> shows elements popped from root into sorted positions.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 40. Write a C program to sort an array of n elements using Heap sort technique.",
+  "#include <stdio.h>",
+  "",
+  "void heapify(int a[], int n, int i) {",
+  "    int largest = i, left = 2 * i + 1, right = 2 * i + 2, temp;",
+  "    if (left < n && a[left] > a[largest]) largest = left;",
+  "    if (right < n && a[right] > a[largest]) largest = right;",
+  "    if (largest != i) {",
+  "        temp = a[i]; a[i] = a[largest]; a[largest] = temp;",
+  "        heapify(a, n, largest);",
+  "    }",
+  "}",
+  "",
+  "void heapSort(int a[], int n) {",
+  "    int i, temp;",
+  "    for (i = n / 2 - 1; i >= 0; i--)",
+  "        heapify(a, n, i);",
+  "    for (i = n - 1; i > 0; i--) {",
+  "        temp = a[0]; a[0] = a[i]; a[i] = temp;",
+  "        heapify(a, i, 0);",
+  "    }",
+  "}",
+  "",
+  "int main() {",
+  "    int a[100], n, i;",
+  "    printf(\"Enter number of elements: \");",
+  "    scanf(\"%d\", &n);",
+  "    printf(\"Enter elements: \");",
+  "    for (i = 0; i < n; i++) scanf(\"%d\", &a[i]);",
+  "    heapSort(a, n);",
+  "    printf(\"Sorted array: \");",
+  "    for (i = 0; i < n; i++) printf(\"%d \", a[i]);",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const L = {"h_init": 5, "h_swap": 9, "h_rec": 10, "build": 16, "ext": 19, "scanf": 27, "print": 32, "ret": 33, "ext_h": 20};
+    const DEFAULT_ARR = [12, 11, 13, 5, 6, 7, 19];
+    function parseValues() {
+      const nums = String($('arrInput').value || '').split(/[\s,]+/).filter(Boolean).map(x => parseInt(x, 10)).filter(x => !Number.isNaN(x));
+      if (nums.length < 2) { $('arrInput').value = DEFAULT_ARR.join(', '); return [...DEFAULT_ARR]; }
+      return nums.slice(0, 11);
+    }
+    const state = {
+      a: [...DEFAULT_ARR], n: DEFAULT_ARR.length, heapSize: DEFAULT_ARR.length,
+      curI: null, largest: null, leftIdx: null, rightIdx: null, swapPair: [],
+      staging: null, phase: 'ready', output: '',
+      operationText: 'Ready: Max-Heap Sort queued.',
+      explanation: '<strong>Two phases:</strong> (1) build Max-Heap bottom-up from <code>n/2 - 1</code> down to <code>0</code>; (2) repeatedly swap max <code>a[0]</code> to the sorted suffix and sift down.',
+      steps: [], stepIndex: -1, snapshots: [], autoplay: null
+    };
+    function snapshot() {
+      return clone({ a: state.a, n: state.n, heapSize: state.heapSize, curI: state.curI, largest: state.largest, leftIdx: state.leftIdx, rightIdx: state.rightIdx, swapPair: state.swapPair, staging: state.staging, phase: state.phase, output: state.output, operationText: state.operationText, explanation: state.explanation });
+    }
+    function render() {
+      const svg = $('treeSvg'), n = state.a.length;
+      const coords = [];
+      for (let idx = 0; idx < n; idx++) {
+        const level = Math.floor(Math.log2(idx + 1));
+        const posInLevel = idx - ((1 << level) - 1);
+        const totalInLevel = 1 << level;
+        const px = ((posInLevel + 0.5) / totalInLevel) * 620 + 20;
+        const py = 32 + level * 54;
+        coords.push({ px, py });
+      }
+      let out = '';
+      for (let idx = 1; idx < n; idx++) {
+        const p = Math.floor((idx - 1) / 2);
+        const outOfHeap = idx >= state.heapSize;
+        out += `<line x1="${coords[p].px}" y1="${coords[p].py}" x2="${coords[idx].px}" y2="${coords[idx].py}" stroke="${outOfHeap ? '#243a35' : '#355080'}" stroke-width="1.8" stroke-dasharray="${outOfHeap ? '4 3' : ''}" />`;
+      }
+      for (let idx = 0; idx < n; idx++) {
+        const inHeap = idx < state.heapSize;
+        const isSwap = state.swapPair.includes(idx);
+        const isCur = state.curI === idx;
+        const isLar = state.largest === idx;
+        const isChild = state.leftIdx === idx || state.rightIdx === idx;
+        const fill = !inHeap ? '#102e26' : isSwap ? '#381827' : isCur ? '#163f6b' : isLar ? '#2e2715' : '#122142';
+        const stroke = !inHeap ? '#62e6a7' : isSwap ? '#ff7894' : isCur ? '#55d7ff' : isLar ? '#ffd166' : isChild ? '#9874ff' : '#4f72b0';
+        out += `<g opacity="${inHeap ? 1 : 0.72}">
+          <circle cx="${coords[idx].px}" cy="${coords[idx].py}" r="18" fill="${fill}" stroke="${stroke}" stroke-width="2.3" />
+          <text x="${coords[idx].px}" y="${coords[idx].py + 4}" text-anchor="middle" fill="#fff" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="800">${state.a[idx]}</text>
+          <text x="${coords[idx].px}" y="${coords[idx].py + 29}" text-anchor="middle" fill="#7c93bf" font-family="ui-monospace,Consolas,monospace" font-size="9">[${idx}]</text>
+        </g>`;
+      }
+      svg.innerHTML = out;
+
+      const row = $('arrRow'); row.innerHTML = '';
+      state.a.forEach((v, idx) => {
+        const sorted = idx >= state.heapSize;
+        const cls = state.swapPair.includes(idx) ? 'is-red' : sorted ? 'is-green' : idx === state.curI ? 'is-cyan' : idx === state.largest ? 'is-amber' : (idx === state.leftIdx || idx === state.rightIdx) ? 'is-violet' : '';
+        const fl = [];
+        if (idx === state.curI) fl.push('i'); if (idx === state.largest) fl.push('max');
+        if (idx === state.leftIdx) fl.push('L'); if (idx === state.rightIdx) fl.push('R');
+        if (sorted && !fl.length) fl.push('sorted');
+        const cell = document.createElement('div'); cell.className = 'arr-cell filled ' + cls;
+        cell.innerHTML = `<span class="arr-idx">a[${idx}]</span><span class="arr-val">${v}</span><span class="arr-flag">${fl.join(',')}</span>`;
+        row.appendChild(cell);
+      });
+
+      const stg = $('stagingBox'); stg.className = 'staging-box';
+      if (state.staging) {
+        stg.classList.add(state.staging.cls);
+        stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`;
+      } else {
+        stg.innerHTML = `<div class="staging-title">Heap &amp; Array Index Mapping</div><div class="staging-body">left = 2*i + 1 | right = 2*i + 2</div><div class="staging-sub">Max-Heap keeps the largest item at root <code>a[0]</code>, ready for extraction to the back!</div>`;
+      }
+      $('varBoard').innerHTML = `<span class="variable"><b>heapSize</b>=${state.heapSize}</span><span class="variable"><b>i</b>=${state.curI ?? '?'}</span><span class="variable new"><b>largest</b>=${state.largest ?? '?'}</span><span class="variable violet"><b>2i+1 / 2i+2</b>=${state.leftIdx ?? '?'} / ${state.rightIdx ?? '?'}</span>`;
+      $('operationText').textContent = state.operationText; $('explanation').innerHTML = state.explanation; $('output').textContent = state.output || 'Program output will appear here.';
+      $('runStatus').textContent = state.phase === 'done' ? '● sorted' : state.steps.length ? '● running' : '● ready';
+      $('runStatus').classList.toggle('stopped', state.phase === 'done');
+      syncCodeHighlight(state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0);
+      const hasOps = state.steps.length > 0, hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext; $('previousBtn').disabled = state.stepIndex < 0; $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Click Trace Heap Sort to start';
+    }
+    function buildSteps(input) {
+      const a = [...input], n = a.length, steps = [];
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+      steps.push(makeStep(L.scanf, `Read n = ${n} elements into a[]`, `Complete binary tree maps <code>a[i]</code> to children <code>2*i+1</code> and <code>2*i+2</code>.`, () => {
+        state.a = [...a]; state.n = n; state.heapSize = n; state.curI = null; state.largest = null; state.leftIdx = null; state.rightIdx = null; state.swapPair = []; state.phase = 'building';
+        state.output = `Enter number of elements: ${n}\nEnter elements: ${a.join(' ')}\n`; state.staging = null;
+      }));
+
+      function heapify(hSize, i) {
+        let largest = i;
+        const left = 2 * i + 1, right = 2 * i + 2;
+        if (left < hSize && a[left] > a[largest]) largest = left;
+        if (right < hSize && a[right] > a[largest]) largest = right;
+        const sLar = largest, snapA = [...a];
+        steps.push(makeStep(L.h_init, `heapify(n=${hSize}, i=${i}): largest = ${sLar} (val ${snapA[sLar]})`,
+          `Compares parent <code>a[${i}]=${snapA[i]}</code> with left <code>${left < hSize ? snapA[left] : '∅'}</code> and right <code>${right < hSize ? snapA[right] : '∅'}</code>.`,
+          () => {
+            state.heapSize = hSize; state.curI = i; state.largest = sLar;
+            state.leftIdx = left < hSize ? left : null; state.rightIdx = right < hSize ? right : null; state.swapPair = [];
+            state.staging = { cls: sLar !== i ? 'active-push' : 'active-done', title: `Check Subtree i=${i}`, body: `largest = a[${sLar}] (${snapA[sLar]})`, sub: sLar !== i ? 'Child exceeds parent -> swapping down!' : 'Parent already satisfies max-heap property.' };
+          }));
+        if (largest !== i) {
+          const t = a[i]; a[i] = a[largest]; a[largest] = t;
+          const snapAfter = [...a];
+          steps.push(makeStep(L.h_swap, `Swap a[${i}] <-> a[${sLar}] and recurse down`,
+            `Swaps <strong>${snapAfter[i]}</strong> up to root <code>[${i}]</code> and continues sifting down at index <code>${sLar}</code>.`,
+            () => { state.a = snapAfter; state.swapPair = [i, sLar]; }));
+          heapify(hSize, largest);
+        }
+      }
+
+      for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+        steps.push(makeStep(L.build, `Phase 1 Build Max-Heap: heapify node i = ${i}`, `First non-leaf is <code>n/2 - 1 = ${Math.floor(n / 2) - 1}</code>; bubbling larger keys upward.`, () => {}));
+        heapify(n, i);
+      }
+
+      for (let i = n - 1; i > 0; i--) {
+        const maxVal = a[0];
+        const t = a[0]; a[0] = a[i]; a[i] = t;
+        const snapA = [...a];
+        steps.push(makeStep(L.ext, `Phase 2 Extract Max (${maxVal}): swap a[0] <-> a[${i}]; heapSize = ${i}`,
+          `Moves largest element <strong>${maxVal}</strong> from root <code>a[0]</code> to final sorted index <code>a[${i}]</code>.`,
+          () => {
+            state.a = snapA; state.heapSize = i; state.swapPair = [0, i]; state.curI = 0; state.largest = null; state.leftIdx = null; state.rightIdx = null;
+            state.staging = { cls: 'active-done', title: `Locked Sorted a[${i}] = ${maxVal}`, body: `Remaining heap size = ${i}`, sub: `Now restoring max-heap at root 0.` };
+          }));
+        heapify(i, 0);
+      }
+
+      steps.push(makeStep(L.print, `Sorted array: ${a.join(' ')}`, 'Heap Sort complete!', () => {
+        state.heapSize = 0; state.curI = null; state.largest = null; state.leftIdx = null; state.rightIdx = null; state.swapPair = []; state.phase = 'done';
+        appendOut(`Sorted array: ${a.join(' ')}\n`);
+      }));
+      return steps;
+    }
+    function resetState() {
+      stopAutoplay();
+      const arr = parseValues();
+      Object.assign(state, {
+        a: [...arr], n: arr.length, heapSize: arr.length, curI: null, largest: null, leftIdx: null, rightIdx: null, swapPair: [],
+        staging: null, phase: 'ready', output: '', steps: [], stepIndex: -1, snapshots: [],
+        operationText: 'Ready: Max-Heap Sort queued.',
+        explanation: '<strong>Ready:</strong> click <strong>Trace Heap Sort</strong> to watch bottom-up heapification and max extraction.'
+      });
+      render();
+    }
+
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 850;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+    function beginSteps(steps) {
+      stopAutoplay();
+      state.steps = steps;
+      state.stepIndex = -1;
+      state.snapshots = [];
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op;
+      state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Tree execution complete.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      Object.assign(state, clone(state.snapshots.pop()));
+      state.stepIndex--;
+      render();
+    }
+
+    $('runBtn').addEventListener('click', () => beginSteps(buildSteps(parseValues())));
+    $('sampleBtn').addEventListener('click', () => { $('arrInput').value = DEFAULT_ARR.join(', '); resetState(); });
+    $('resetBtn').addEventListener('click', resetState);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    resetState();
+    
+  </script>
+</body>
+</html>

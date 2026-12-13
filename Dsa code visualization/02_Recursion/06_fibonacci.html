@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recursive Fibonacci — C Code Visualizer</title>
+  <style>
+
+:root {
+  --ink: #e8eefc;
+  --muted: #aab8d7;
+  --panel: #131b31;
+  --panel-2: #0d1427;
+  --line: #2c3b61;
+  --cyan: #55d7ff;
+  --violet: #9874ff;
+  --green: #62e6a7;
+  --amber: #ffd166;
+  --red: #ff7894;
+  --shadow: 0 14px 40px #05091688;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  color: var(--ink);
+  background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button, input, select { font: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #07121f;
+  font-weight: 750;
+  padding: .62rem .88rem;
+  background: var(--cyan);
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+button.warning { background: var(--amber); }
+button.danger { background: var(--red); }
+button.success { background: var(--green); }
+.page { max-width: 1540px; margin: auto; padding: clamp(1rem, 2.8vw, 2.2rem); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; }
+.title-col { min-width: 0; }
+.nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+.back-link {
+  display: inline-flex; align-items: center; gap: .35rem;
+  text-decoration: none; color: var(--cyan); background: #101b34;
+  border: 1px solid #2e4877; border-radius: 999px;
+  padding: .24rem .68rem; font-size: .78rem; font-weight: 700;
+}
+.back-link:hover { background: #192b52; border-color: var(--cyan); }
+.cat-tag { color: var(--muted); font-size: .78rem; border: 1px solid #2d3f67; padding: .22rem .58rem; border-radius: 999px; background: #0d152a; }
+h1 { margin: 0; font-size: clamp(1.4rem, 2.8vw, 2.15rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+h1 span { color: var(--cyan); }
+.subtitle { max-width: 850px; margin: .4rem 0 0; color: var(--muted); line-height: 1.48; font-size: .95rem; }
+.status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .72rem; border-radius: 999px; font-size: .86rem; font-weight: 600; }
+.status-pill.stopped { color: var(--red); border-color: #7f4054; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(330px, .76fr); gap: 1.1rem; }
+.panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+.panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .9rem; }
+.panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+.badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .52rem; border-radius: 99px; background: #0c172d; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; padding: .78rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+.input-wrap { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .88rem; }
+input, select {
+  background: #101c35; color: var(--ink); border: 1px solid #3b5481;
+  border-radius: 8px; padding: .52rem .55rem; min-width: 0;
+}
+input[type="number"] { width: 82px; }
+input[type="text"] { width: 140px; }
+input.wide { width: 220px; max-width: 100%; }
+.operation { margin: .9rem 0 .55rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .72rem .85rem; border-radius: 6px 11px 11px 6px; }
+.operation small { color: var(--cyan); display: block; margin-bottom: .16rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; font-size: .72rem; }
+.operation strong { font-size: .98rem; line-height: 1.35; display: block; }
+.memory {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: .4rem;
+  padding: 2.25rem .95rem 1rem;
+  background: #080f1e;
+  border: 1px dashed #36517b;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+.memory-label { position: absolute; top: .58rem; right: .85rem; color: var(--muted); font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; }
+.sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .45rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .6rem; }
+.staging-box {
+  border: 1px dashed #374f7d; border-radius: 12px; background: #0b1428;
+  padding: .72rem .85rem; display: flex; flex-direction: column; gap: .3rem;
+}
+.staging-box.active-push { border-style: solid; border-color: var(--amber); background: #1a1f2e; }
+.staging-box.active-done { border-style: solid; border-color: var(--green); background: #0d2120; }
+.staging-box.active-pop, .staging-box.active-alert { border-style: solid; border-color: var(--red); background: #261422; }
+.staging-box.active-cyan { border-style: solid; border-color: var(--cyan); background: #0e1e38; }
+.staging-title { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.staging-box.active-push .staging-title { color: var(--amber); }
+.staging-box.active-done .staging-title { color: var(--green); }
+.staging-box.active-pop .staging-title, .staging-box.active-alert .staging-title { color: var(--red); }
+.staging-box.active-cyan .staging-title { color: var(--cyan); }
+.staging-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+.staging-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+.var-board { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
+.variable { padding: .34rem .56rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
+.variable b { color: var(--cyan); }
+.variable.new b { color: var(--amber); }
+.variable.head b { color: var(--green); }
+.variable.alert b { color: var(--red); }
+.variable.violet b { color: var(--violet); }
+.explanation { border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .85rem; line-height: 1.48; color: #d5dff5; font-size: .93rem; }
+.explanation strong { color: var(--cyan); }
+.explanation code { background: #13213e; padding: .1rem .32rem; border-radius: 5px; font-size: .85em; color: #9de5ff; }
+.stepping { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .9rem; }
+.step-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.step-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.speed-select { padding: .46rem .5rem; font-size: .8rem; background: #15223e; border-color: #364e7c; }
+.output { margin-top: .75rem; padding: .75rem .85rem; min-height: 46px; max-height: 220px; overflow: auto; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .83rem/1.45 ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+.right { overflow: hidden; display: flex; flex-direction: column; }
+.code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+.code-header h2 { margin: 0; font-size: 1rem; }
+.code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+.code { position: relative; max-height: 620px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+.code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+.code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+.code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+.code-line.active::before { color: var(--cyan); font-weight: 800; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: auto; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+.legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(150%); transition: transform .3s ease; z-index: 20; pointer-events: none; }
+.toast.show { transform: translateY(0); }
+
+/* Shared reusable visualization widgets */
+.array-row { display: flex; flex-wrap: wrap; gap: .48rem; }
+.arr-cell {
+  min-width: 58px; flex: 1 1 58px;
+  border: 1px dashed #324972; border-radius: 10px; background: #0c1528;
+  padding: .42rem .4rem .45rem; text-align: center;
+  transition: border-color .22s, background .22s, transform .22s;
+}
+.arr-cell.filled { border-style: solid; border-color: #4f72b0; background: #132344; }
+.arr-cell.is-green { border-style: solid; border-color: var(--green); background: #0f2926; box-shadow: 0 0 0 2px #62e6a72a; }
+.arr-cell.is-cyan { border-style: solid; border-color: var(--cyan); background: #112a4a; box-shadow: 0 0 0 2px #55d7ff2d; }
+.arr-cell.is-amber { border-style: solid; border-color: var(--amber); background: #262519; }
+.arr-cell.is-red { border-style: solid; border-color: var(--red); background: #2a1524; }
+.arr-cell.is-violet { border-style: solid; border-color: var(--violet); background: #1f173c; }
+.arr-cell.dim { opacity: .4; }
+.arr-idx { display: block; font: 700 .67rem ui-monospace, Consolas, monospace; color: #8397c0; margin-bottom: .16rem; }
+.arr-val { display: block; font: 800 .94rem ui-monospace, Consolas, monospace; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arr-cell.is-amber .arr-val { color: var(--amber); }
+.arr-cell.is-green .arr-val { color: var(--green); }
+.arr-cell.is-red .arr-val { color: var(--red); }
+.arr-flag { display: block; min-height: .95rem; margin-top: .16rem; font: 800 .63rem ui-monospace, Consolas, monospace; color: var(--cyan); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.arr-cell.is-green .arr-flag { color: var(--green); }
+.arr-cell.is-amber .arr-flag { color: var(--amber); }
+.arr-cell.is-red .arr-flag { color: var(--red); }
+.arr-cell.is-violet .arr-flag { color: #b99dff; }
+
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 0; }
+  .code { max-height: 430px; }
+}
+@media (max-width: 720px) {
+  .memory { padding-top: 2.2rem; }
+  .memory-label { left: .85rem; right: auto; font-size: .68rem; }
+}
+@media (max-width: 620px) {
+  header { flex-direction: column; }
+  .controls { align-items: stretch; }
+  .input-wrap { width: 100%; justify-content: space-between; }
+  .input-wrap input { flex: 1; }
+  .controls button { flex: 1 1 auto; }
+  .stepping { align-items: stretch; flex-direction: column; }
+  .step-buttons button { flex: 1 1 auto; }
+  .legend { grid-template-columns: 1fr; }
+}
+
+
+.rec-grid { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: .95rem; align-items: stretch; }
+.call-stack-col { display: flex; flex-direction: column; }
+.call-stack-frame {
+  flex: 1; display: flex; flex-direction: column-reverse; gap: .4rem;
+  min-height: 220px; padding: .55rem;
+  border-left: 2px solid #486497; border-right: 2px solid #486497; border-bottom: 4px solid #597bc0;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(180deg, #091224, #0d1931);
+}
+.frame-card {
+  border: 1px solid #3c598c; border-radius: 9px; background: #132344;
+  padding: .45rem .58rem; font: 700 .78rem ui-monospace, Consolas, monospace;
+  transition: border-color .22s, background .22s;
+}
+.frame-card.is-top { border-color: var(--cyan); background: #132d52; box-shadow: 0 0 0 2px #55d7ff2a; }
+.frame-card.is-base { border-color: var(--green); background: #102a27; }
+.frame-card.is-returning { border-color: var(--amber); background: #262319; }
+.frame-card.is-main { border-color: #4f6491; background: #0e172c; color: var(--muted); }
+.fc-top { display: flex; justify-content: space-between; align-items: center; gap: .3rem; }
+.fc-tag { font-size: .65rem; padding: .1rem .38rem; border-radius: 999px; background: #1d355f; color: var(--cyan); }
+.frame-card.is-base .fc-tag { background: #153c31; color: var(--green); }
+.frame-card.is-returning .fc-tag { background: #3b3014; color: var(--amber); }
+.fc-sub { margin-top: .24rem; font-size: .72rem; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
+.chain-row { display: flex; flex-wrap: wrap; align-items: center; gap: .42rem; min-height: 58px; padding: .55rem; border: 1px solid #263c65; border-radius: 11px; background: #0b1428; }
+.chain-chip { padding: .34rem .58rem; border-radius: 8px; background: #16284c; border: 1px solid #3f6099; font: 800 .83rem ui-monospace, Consolas, monospace; }
+.chain-chip.resolved { border-color: var(--green); background: #112e2a; color: var(--green); }
+.chain-chip.pending { border-color: var(--amber); background: #252219; color: var(--amber); }
+.chain-op { color: var(--cyan); font-weight: 900; font-family: ui-monospace, Consolas, monospace; }
+.tree-svg-wrap { border: 1px solid #263c65; border-radius: 12px; background: #091122; overflow-x: auto; padding: .35rem; }
+.hanoi-stage {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem;
+  min-height: 210px; padding: .75rem .55rem .45rem;
+  border: 1px solid #273e68; border-radius: 12px; background: linear-gradient(180deg, #091122, #0d1931);
+}
+.peg-box { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; min-height: 175px; }
+.peg-rod { position: absolute; bottom: 26px; width: 6px; top: 14px; border-radius: 4px 4px 0 0; background: #3b5587; z-index: 1; }
+.peg-disks { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; padding-bottom: 2px; }
+.disk {
+  height: 22px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  font: 800 .74rem ui-monospace, Consolas, monospace; color: #07121f;
+  border: 1px solid rgba(255,255,255,.22); box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  transition: transform .25s;
+}
+.disk.moving { outline: 2px solid var(--amber); outline-offset: 2px; transform: translateY(-4px); }
+.peg-base { width: 92%; height: 8px; border-radius: 4px; background: #4f6ca3; margin-top: 2px; }
+.peg-name { margin-top: 4px; font: 800 .78rem ui-monospace, Consolas, monospace; color: var(--cyan); }
+@media (max-width: 780px) { .rec-grid { grid-template-columns: 1fr; } }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="title-col">
+        <div class="nav-row">
+          <a class="back-link" href="../index.html">← All 40 Programs</a>
+          <span class="cat-tag">02_Recursion • Program 06</span>
+        </div>
+        <h1><span>C</span> Recursive Fibonacci Visualizer</h1>
+        <p class="subtitle">Visualizes binary recursion <code>fibonacci(n - 1) + fibonacci(n - 2)</code> with both the live call stack and the full recursion call tree.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● program ready</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Memory and execution visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">long long fibonacci(int n)</span></div>
+        <div class="controls">
+
+          <label class="input-wrap">Position n <input id="nInput" type="number" min="-1" max="6" value="4" aria-label="Fibonacci position n"></label>
+          <button id="runBtn">▶ Trace fibonacci(n)</button>
+          <button id="sampleBtn" class="secondary">Sample: n = 4</button>
+          <button id="n5Btn" class="secondary">Try n = 5</button>
+          <button id="negBtn" class="warning">Test n = -1</button>
+          <button id="resetBtn" class="secondary">Reset</button>
+    
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Ready: fibonacci(4) recursion tree queued.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Call stack + recursion tree</span>
+          
+          <div class="rec-grid">
+            <div class="call-stack-col">
+              <div class="sub-heading"><span>Active Call Stack</span><span>max depth = n</span></div>
+              <div id="callStack" class="call-stack-frame"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:.75rem;min-width:0;">
+              <div>
+                <div class="sub-heading"><span>Recursion Tree fibonacci(n)</span><span>left: n-1 • right: n-2</span></div>
+                <div class="tree-svg-wrap"><svg id="fibTree" viewBox="0 0 660 250" width="100%" style="min-width:460px;height:auto;display:block;"></svg></div>
+              </div>
+              <div id="stagingBox" class="staging-box"></div>
+            </div>
+          </div>
+    
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation">Click Trace fibonacci(n) to grow the recursion tree.</div>
+
+        <div class="stepping">
+          <span id="stepCount" class="step-count">No steps executed yet</span>
+          <div class="step-buttons">
+            <select id="speedSelect" class="speed-select" aria-label="Auto-play speed">
+              <option value="1050">1x speed</option>
+              <option value="520">2x speed</option>
+              <option value="220">4x speed</option>
+            </select>
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary" disabled>▶ Auto play</button>
+            <button id="nextBtn" disabled>Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line mirrors the exact C statement currently executing.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>Cyan node / frame</b> is the currently executing call.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>Amber</b> marks a parent awaiting its right branch.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>Green node</b> shows a resolved subtree return value.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--violet)"></span><b>Violet pill</b> tracks current call stack depth.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const source = [
+  "// 6. Write a recursive C program to find Fibonacci value of a number.",
+  "#include <stdio.h>",
+  "",
+  "long long fibonacci(int n) {",
+  "    if (n <= 1)",
+  "        return n;",
+  "    return fibonacci(n - 1) + fibonacci(n - 2);",
+  "}",
+  "",
+  "int main() {",
+  "    int n;",
+  "    printf(\"Enter position: \");",
+  "    scanf(\"%d\", &n);",
+  "    if (n < 0)",
+  "        printf(\"Enter a non-negative position.\\n\");",
+  "    else",
+  "        printf(\"Fibonacci value at %d = %lld\\n\", n, fibonacci(n));",
+  "    return 0;",
+  "}"
+];
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $('code');
+source.forEach((line, i) => {
+  const el = document.createElement('div');
+  el.className = 'code-line';
+  el.dataset.line = i + 1;
+  el.textContent = line || ' ';
+  codeEl.appendChild(el);
+});
+
+const clone = (data) => JSON.parse(JSON.stringify(data));
+function escapeHTML(text) {
+  return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c]));
+}
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function syncCodeHighlight(lineNo) {
+  document.querySelectorAll('.code-line').forEach(el => {
+    el.classList.toggle('active', Number(el.dataset.line) === lineNo);
+  });
+  const active = codeEl.querySelector('.active');
+  if (active) {
+    const top = active.offsetTop;
+    const bottom = top + active.offsetHeight;
+    if (top < codeEl.scrollTop + 44) {
+      codeEl.scrollTop = Math.max(0, top - 44);
+    } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 44) {
+      codeEl.scrollTop = bottom - codeEl.clientHeight + 44;
+    }
+  }
+}
+
+
+    const L = {"fn": 4, "base_if": 5, "base_ret": 6, "rec_ret": 7, "scanf": 13, "neg_if": 14, "neg_print": 15, "pos_print": 17, "ret0": 18};
+    const state = {
+      n: 4, frames: [], nodes: [], activeNodeId: null, staging: null, phase: 'ready', output: '',
+      operationText: 'Ready: fibonacci(4) recursion tree queued.',
+      explanation: '<strong>Two branches per call:</strong> non-base nodes split into <code>fibonacci(n - 1)</code> on the left and <code>fibonacci(n - 2)</code> on the right.',
+      steps: [], stepIndex: -1, snapshots: [], autoplay: null
+    };
+    function snapshot() {
+      return clone({ n: state.n, frames: state.frames, nodes: state.nodes, activeNodeId: state.activeNodeId, staging: state.staging, phase: state.phase, output: state.output, operationText: state.operationText, explanation: state.explanation });
+    }
+    function layoutTree(root) {
+      if (!root) return [];
+      const all = [];
+      let leafCounter = 0;
+      function assign(node, depth) {
+        node.depth = depth;
+        if (!node.left && !node.right) {
+          node.x = (leafCounter++) * 64 + 42;
+        } else {
+          if (node.left) assign(node.left, depth + 1);
+          if (node.right) assign(node.right, depth + 1);
+          node.x = (node.left.x + node.right.x) / 2;
+        }
+        node.y = 32 + depth * 50;
+        all.push(node);
+      }
+      assign(root, 0);
+      const maxX = Math.max(200, ...all.map(n => n.x)) + 42;
+      const scale = 640 / maxX;
+      all.forEach(n => { n.px = Math.max(26, Math.min(634, n.x * scale)); });
+      return all;
+    }
+    function render() {
+      const cs = $('callStack'); cs.innerHTML = '';
+      state.frames.forEach((f, idx) => {
+        const div = document.createElement('div');
+        div.className = ['frame-card', f.isMain ? 'is-main' : idx === state.frames.length - 1 ? 'is-top' : ''].filter(Boolean).join(' ');
+        div.innerHTML = `<div class="fc-top"><span>${escapeHTML(f.label)}</span><span class="fc-tag">${escapeHTML(f.tag)}</span></div><div class="fc-sub">${escapeHTML(f.sub)}</div>`;
+        cs.appendChild(div);
+      });
+      const svg = $('fibTree');
+      const visible = state.nodes;
+      const byId = Object.fromEntries(visible.map(nd => [nd.id, nd]));
+      let edgesHtml = '', nodesHtml = '';
+      visible.forEach(nd => {
+        if (nd.parentId && byId[nd.parentId]) {
+          const p = byId[nd.parentId];
+          edgesHtml += `<line x1="${p.px}" y1="${p.y}" x2="${nd.px}" y2="${nd.y}" stroke="${nd.done ? '#38876d' : '#334d7a'}" stroke-width="2" />`;
+        }
+      });
+      visible.forEach(nd => {
+        const isAct = nd.id === state.activeNodeId;
+        const fill = nd.done ? '#12382c' : isAct ? '#163f6b' : '#12203f';
+        const stroke = nd.done ? '#62e6a7' : isAct ? '#55d7ff' : '#4667a1';
+        const lbl = nd.done ? `f(${nd.val})=${nd.ret}` : `f(${nd.val})`;
+        nodesHtml += `<g><rect x="${nd.px - 24}" y="${nd.y - 14}" width="48" height="28" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2" /><text x="${nd.px}" y="${nd.y + 4}" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="11" font-weight="700" fill="#eef4ff">${lbl}</text></g>`;
+      });
+      svg.innerHTML = edgesHtml + nodesHtml || '<text x="330" y="125" text-anchor="middle" fill="#6b80ab" font-size="13">Click Trace fibonacci(n) to grow the recursion tree</text>';
+      const stg = $('stagingBox'); stg.className = 'staging-box';
+      if (state.staging) {
+        stg.classList.add(state.staging.cls);
+        stg.innerHTML = `<div class="staging-title">${escapeHTML(state.staging.title)}</div><div class="staging-body">${escapeHTML(state.staging.body)}</div><div class="staging-sub">${state.staging.sub}</div>`;
+      } else {
+        stg.innerHTML = `<div class="staging-title">Tree Execution Summary</div><div class="staging-body">fibonacci(4) -> 9 recursive calls</div><div class="staging-sub">Notice overlapping subproblems like <code>f(2)</code> are recalculated separately in pure recursion.</div>`;
+      }
+      $('varBoard').innerHTML = `<span class="variable head"><b>n</b> = ${state.n}</span><span class="variable"><b>total calls spawned</b> = ${state.nodes.length}</span><span class="variable violet"><b>stack depth</b> = ${state.frames.length}</span>`;
+      $('operationText').textContent = state.operationText;
+      $('explanation').innerHTML = state.explanation;
+      $('output').textContent = state.output || 'Program output will appear here.';
+      const pill = $('runStatus');
+      pill.textContent = state.phase === 'done' ? '● return 0' : state.steps.length ? '● running' : '● program ready';
+      pill.classList.toggle('stopped', state.phase === 'done');
+      syncCodeHighlight(state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0);
+      updateControls();
+    }
+    function updateControls() {
+      const hasOps = state.steps.length > 0, hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOps || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOps || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOps ? `Step ${state.stepIndex + 1} of ${state.steps.length}` : 'Click "Trace fibonacci(n)" to begin';
+    }
+    function buildSteps() {
+      let inputN = parseInt($('nInput').value, 10);
+      if (Number.isNaN(inputN)) inputN = 4;
+      inputN = Math.max(-1, Math.min(6, inputN));
+      $('nInput').value = inputN;
+      const steps = [];
+      const appendOut = (t) => { state.output = (state.output || '') + t; };
+
+      steps.push(makeStep(L.scanf, `Read position n = ${inputN}`,
+        `<code>scanf("%d", &amp;n)</code> reads position <code>${inputN}</code>.`,
+        () => {
+          state.n = inputN; state.frames = [{ label: 'main()', tag: 'active', sub: `n = ${inputN}`, isMain: true }];
+          state.nodes = []; state.activeNodeId = null; state.phase = 'running'; state.output = `Enter position: ${inputN}\n`;
+          state.staging = null;
+        }));
+
+      if (inputN < 0) {
+        steps.push(makeStep(L.neg_if, 'Check n < 0 -> true', 'Negative position rejected.', () => {}));
+        steps.push(makeStep(L.neg_print, 'Print negative position prompt', 'Prints <code>Enter a non-negative position.</code>', () => {
+          appendOut('Enter a non-negative position.\n');
+          state.staging = { cls: 'active-alert', title: 'Invalid position', body: `n = ${inputN} < 0`, sub: 'Must be >= 0.' };
+        }));
+        steps.push(makeStep(L.ret0, 'return 0', 'Program finished.', () => { state.phase = 'done'; }));
+        return steps;
+      }
+
+      let idSeq = 1;
+      function buildTreeModel(k, parentId) {
+        const node = { id: 'n' + (idSeq++), val: k, parentId, left: null, right: null, ret: null, done: false };
+        if (k > 1) {
+          node.left = buildTreeModel(k - 1, node.id);
+          node.right = buildTreeModel(k - 2, node.id);
+        }
+        return node;
+      }
+      const treeRoot = buildTreeModel(inputN, null);
+      const layoutAll = layoutTree(treeRoot);
+      const coords = Object.fromEntries(layoutAll.map(nd => [nd.id, { px: nd.px, y: nd.y }]));
+
+      function traceFib(node) {
+        const pos = coords[node.id];
+        const snapshotNode = { id: node.id, val: node.val, parentId: node.parentId, px: pos.px, y: pos.y, done: false, ret: null };
+        steps.push(makeStep(L.fn, `Call fibonacci(${node.val})`,
+          `Enters <code>fibonacci(${node.val})</code> and pushes a frame onto the call stack.`,
+          () => {
+            state.nodes.push(clone(snapshotNode));
+            state.activeNodeId = node.id;
+            state.frames.push({ label: `fibonacci(${node.val})`, tag: 'active', sub: `n = ${node.val}` });
+            state.staging = { cls: 'active-cyan', title: 'Function Call', body: `fibonacci(${node.val})`, sub: 'Checking base case if (n <= 1).' };
+          }));
+
+        if (node.val <= 1) {
+          steps.push(makeStep(L.base_ret, `Base case n <= 1: return ${node.val}`,
+            `Since <code>n = ${node.val} &lt;= 1</code>, base case returns <strong>${node.val}</strong> immediately.`,
+            () => {
+              const target = state.nodes.find(x => x.id === node.id);
+              if (target) { target.done = true; target.ret = node.val; }
+              state.frames.pop();
+              state.staging = { cls: 'active-done', title: `Base return (${node.val})`, body: `return ${node.val}`, sub: 'Base value sent back to parent caller.' };
+            }));
+          return node.val;
+        }
+
+        steps.push(makeStep(L.rec_ret, `fibonacci(${node.val}): compute fibonacci(${node.val - 1}) first`,
+          `Evaluates left term <code>fibonacci(${node.val - 1})</code> before <code>fibonacci(${node.val - 2})</code>.`,
+          () => {
+            state.frames[state.frames.length - 1].sub = `left: fib(${node.val - 1}) + fib(${node.val - 2})`;
+          }));
+        const lv = traceFib(node.left);
+
+        steps.push(makeStep(L.rec_ret, `fibonacci(${node.val}): got left = ${lv}, now call fibonacci(${node.val - 2})`,
+          `Left subtree returned <code>${lv}</code>; now evaluates right term <code>fibonacci(${node.val - 2})</code>.`,
+          () => {
+            state.activeNodeId = node.id;
+            state.frames[state.frames.length - 1].sub = `${lv} + fib(${node.val - 2})`;
+          }));
+        const rv = traceFib(node.right);
+        const sum = lv + rv;
+        steps.push(makeStep(L.rec_ret, `fibonacci(${node.val}) returns ${lv} + ${rv} = ${sum}`,
+          `Combines left (<code>${lv}</code>) + right (<code>${rv}</code>) and returns <strong>${sum}</strong>.`,
+          () => {
+            const target = state.nodes.find(x => x.id === node.id);
+            if (target) { target.done = true; target.ret = sum; }
+            state.activeNodeId = node.id;
+            state.frames.pop();
+            state.staging = { cls: 'active-done', title: `Sum Returned`, body: `fibonacci(${node.val}) = ${lv} + ${rv} = ${sum}`, sub: 'Node completed in recursion tree.' };
+          }));
+        return sum;
+      }
+
+      const ans = traceFib(treeRoot);
+      steps.push(makeStep(L.pos_print, `Print "Fibonacci value at ${inputN} = ${ans}"`,
+        `Prints final value <strong>${ans}</strong> back in <code>main()</code>.`,
+        () => {
+          state.activeNodeId = null;
+          appendOut(`Fibonacci value at ${inputN} = ${ans}\n`);
+        }));
+      steps.push(makeStep(L.ret0, 'return 0', 'Program ends cleanly.', () => { state.phase = 'done'; }));
+      return steps;
+    }
+    function resetState() {
+      stopAutoplay();
+      const v = parseInt($('nInput').value, 10);
+      Object.assign(state, {
+        n: Number.isNaN(v) ? 4 : v, frames: [], nodes: [], activeNodeId: null, staging: null, phase: 'ready', output: '',
+        operationText: `Ready: fibonacci(${Number.isNaN(v) ? 4 : v}) queued.`,
+        explanation: '<strong>Ready:</strong> click <strong>Trace fibonacci(n)</strong> to watch calls branch into a binary tree.',
+        steps: [], stepIndex: -1, snapshots: []
+      });
+      render();
+    }
+
+    function makeStep(line, op, exp, mutate) { return { line, op, exp, mutate }; }
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      const ms = Number($('speedSelect').value) || 950;
+      state.autoplay = setInterval(() => {
+        if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); }
+        else nextStep();
+      }, ms);
+      render();
+    }
+    function startSimulation() {
+      stopAutoplay();
+      state.steps = buildSteps();
+      state.stepIndex = -1;
+      state.snapshots = [];
+      nextStep();
+    }
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); return; }
+      state.snapshots.push(snapshot());
+      state.stepIndex++;
+      const s = state.steps[state.stepIndex];
+      s.mutate();
+      state.operationText = s.op;
+      state.explanation = s.exp;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Recursion finished.');
+    }
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      Object.assign(state, clone(state.snapshots.pop()));
+      state.stepIndex--;
+      render();
+    }
+
+    $('runBtn').addEventListener('click', startSimulation);
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('resetBtn').addEventListener('click', resetState);
+    $('sampleBtn').addEventListener('click', () => { $('nInput').value = 4; resetState(); toast('Sample n = 4 loaded.'); });
+    $('n5Btn').addEventListener('click', () => { $('nInput').value = 5; startSimulation(); });
+    $('negBtn').addEventListener('click', () => { $('nInput').value = -1; startSimulation(); });
+    resetState();
+    
+  </script>
+</body>
+</html>

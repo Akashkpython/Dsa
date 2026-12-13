@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Infix to Postfix — C Code Visualizer</title>
+  <style>
+    :root {
+      --ink: #e8eefc;
+      --muted: #aab8d7;
+      --panel: #131b31;
+      --panel-2: #0d1427;
+      --line: #2c3b61;
+      --cyan: #55d7ff;
+      --violet: #9874ff;
+      --green: #62e6a7;
+      --amber: #ffd166;
+      --red: #ff7894;
+      --shadow: 0 14px 40px #05091688;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background: radial-gradient(circle at 15% 0%, #1c2d58 0, transparent 31rem), #080d1c;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: #07121f;
+      font-weight: 750;
+      padding: .68rem .9rem;
+      background: var(--cyan);
+      transition: transform .15s, filter .15s, opacity .15s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    button:disabled { cursor: not-allowed; opacity: .42; }
+    button.secondary { background: #213257; color: var(--ink); border-color: #3e5688; }
+    button.warning { background: var(--amber); }
+    button.danger { background: var(--red); }
+    .page { max-width: 1540px; margin: auto; padding: clamp(1rem, 3vw, 2.3rem); }
+    header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1.3rem; }
+    h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2.25rem); letter-spacing: -.04em; }
+    h1 span { color: var(--cyan); }
+    .subtitle { max-width: 850px; margin: .45rem 0 0; color: var(--muted); line-height: 1.5; }
+    .status-pill { white-space: nowrap; border: 1px solid #3a5688; background: #14203b; color: var(--green); padding: .45rem .65rem; border-radius: 999px; font-size: .88rem; }
+    .status-pill.stopped { color: var(--amber); border-color: #7c6738; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(340px, .8fr); gap: 1.1rem; }
+    .panel { min-width: 0; background: linear-gradient(150deg, #17213c, var(--panel-2)); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+    .stage { padding: 1.15rem; min-height: 620px; display: flex; flex-direction: column; }
+    .panel-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: 1rem; }
+    .panel-title h2 { font-size: 1rem; margin: 0; letter-spacing: .01em; }
+    .badge { color: var(--cyan); font-size: .78rem; border: 1px solid #2b5e80; padding: .2rem .45rem; border-radius: 99px; }
+    .controls { display: flex; flex-wrap: wrap; gap: .55rem; padding: .8rem; background: #0a1122; border: 1px solid #233759; border-radius: 13px; }
+    .input-wrap { display: flex; align-items: center; gap: .45rem; color: var(--muted); padding: 0 .25rem; }
+    input { width: 170px; background: #101c35; color: var(--ink); border: 1px solid #3b5481; border-radius: 8px; padding: .61rem .6rem; font-family: ui-monospace, Consolas, monospace; font-weight: 700; letter-spacing: .04em; }
+    .operation { margin: 1rem 0 .6rem; background: linear-gradient(90deg, #192953, #17223b); border-left: 4px solid var(--cyan); padding: .75rem .85rem; border-radius: 6px 11px 11px 6px; }
+    .operation small { color: var(--cyan); display: block; margin-bottom: .18rem; text-transform: uppercase; font-weight: 800; letter-spacing: .09em; }
+    .operation strong { font-size: 1.02rem; }
+
+    .memory {
+      position: relative;
+      flex: 1;
+      margin-top: .45rem;
+      padding: 2.2rem .95rem 1rem;
+      background: #080f1e;
+      border: 1px dashed #36517b;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: .95rem;
+    }
+    .memory-label { position: absolute; top: .6rem; right: .85rem; color: var(--muted); font-size: .74rem; letter-spacing: .07em; text-transform: uppercase; }
+    .sub-heading { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .4rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem .6rem; }
+    .sub-heading b { color: var(--ink); }
+
+    .char-strip {
+      display: flex;
+      gap: .36rem;
+      overflow-x: auto;
+      padding: .2rem 0 .35rem;
+      scrollbar-color: #2f436b #080f1e;
+      scrollbar-width: thin;
+    }
+    .char-cell {
+      flex: 0 0 46px;
+      border: 1px solid #354c78;
+      border-radius: 8px;
+      background: #101c36;
+      padding: .28rem .2rem .3rem;
+      text-align: center;
+      transition: border-color .2s, background .2s, opacity .2s;
+    }
+    .char-cell.processed { opacity: .48; border-color: #26385a; }
+    .char-cell.current { border-color: var(--cyan); background: #143259; box-shadow: 0 0 0 2px #55d7ff2d; }
+    .char-cell.written { border-color: var(--amber); background: #262319; box-shadow: 0 0 0 2px #ffd1662b; }
+    .char-cell.write-slot { border-style: dashed; border-color: var(--amber); background: #12182b; }
+    .char-cell.nul { border-style: dashed; border-color: #546894; color: var(--muted); }
+    .char-idx { display: block; font: 700 .64rem ui-monospace, Consolas, monospace; color: #7e92bc; }
+    .char-val { display: block; margin-top: .12rem; font: 900 .94rem ui-monospace, Consolas, monospace; color: #ffffff; }
+    .char-cell.current .char-val { color: var(--cyan); }
+    .char-cell.written .char-val { color: var(--amber); }
+    .char-cell.nul .char-val { font-size: .75rem; color: var(--muted); }
+    .char-tag { display: block; min-height: .88rem; margin-top: .1rem; font: 800 .62rem ui-monospace, Consolas, monospace; color: var(--cyan); }
+    .char-cell.written .char-tag,
+    .char-cell.write-slot .char-tag { color: var(--amber); }
+    .char-empty { color: var(--muted); font: 700 .8rem ui-monospace, Consolas, monospace; padding: .45rem 0; }
+
+    .work-grid { display: grid; grid-template-columns: 205px minmax(0, 1fr); gap: .95rem; align-items: stretch; flex: 1; }
+    .stack-col { display: flex; flex-direction: column; }
+    .stack-tower {
+      flex: 1;
+      min-height: 175px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 4px;
+      padding: .45rem .45rem .5rem;
+      border-left: 2px solid #486497;
+      border-right: 2px solid #486497;
+      border-bottom: 4px solid #597bc0;
+      border-radius: 0 0 12px 12px;
+      background: linear-gradient(180deg, #091224, #0d1931);
+      scrollbar-color: #2f436b #091224;
+      scrollbar-width: thin;
+    }
+    .stack-item {
+      display: grid;
+      grid-template-columns: 1.9rem 1fr auto;
+      align-items: center;
+      gap: .3rem;
+      padding: .3rem .42rem;
+      border-radius: 7px;
+      border: 1px solid #4f72b0;
+      background: #142548;
+      font: 800 .84rem ui-monospace, Consolas, monospace;
+      color: #ffffff;
+    }
+    .stack-item.is-top { border-color: var(--green); box-shadow: 0 0 0 2px #62e6a72a; }
+    .stack-item.is-pushed { border-color: var(--amber); background: #262319; color: var(--amber); }
+    .st-idx { font-size: .68rem; color: #8397c0; }
+    .st-ch { font-size: .92rem; }
+    .st-meta { display: flex; align-items: center; gap: .25rem; }
+    .st-pre { font-size: .64rem; color: var(--muted); background: #0d172d; padding: .08rem .28rem; border-radius: 4px; }
+    .st-top-pill { font-size: .64rem; background: var(--green); color: #07121f; padding: .1rem .3rem; border-radius: 4px; font-weight: 900; }
+    .stack-empty-msg { margin: auto; text-align: center; color: var(--muted); font: 700 .76rem ui-monospace, Consolas, monospace; padding: .5rem; }
+    .stack-base { margin-top: .25rem; text-align: center; font: 700 .68rem ui-monospace, Consolas, monospace; color: #7f93bd; }
+
+    .right-work { display: flex; flex-direction: column; justify-content: space-between; gap: .8rem; min-width: 0; }
+    .decision-box {
+      border: 1px dashed #374f7d;
+      border-radius: 12px;
+      background: #0b1428;
+      padding: .75rem .85rem;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: .32rem;
+    }
+    .decision-box.kind-push { border-style: solid; border-color: var(--green); background: #10202b; }
+    .decision-box.kind-pop { border-style: solid; border-color: var(--amber); background: #1e1c1b; }
+    .decision-box.kind-out { border-style: solid; border-color: var(--cyan); background: #102138; }
+    .decision-box.kind-done { border-style: solid; border-color: var(--green); background: #11242b; }
+    .decision-title { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+    .decision-box.kind-push .decision-title,
+    .decision-box.kind-done .decision-title { color: var(--green); }
+    .decision-box.kind-pop .decision-title { color: var(--amber); }
+    .decision-box.kind-out .decision-title { color: var(--cyan); }
+    .decision-body { font: 800 .92rem ui-monospace, Consolas, monospace; color: var(--ink); }
+    .decision-sub { font-size: .8rem; color: var(--muted); line-height: 1.38; }
+
+    .var-board { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
+    .variable { padding: .35rem .55rem; border-radius: 7px; background: #111c34; border: 1px solid #334b77; font: .78rem ui-monospace, Consolas, monospace; color: var(--muted); }
+    .variable b { color: var(--cyan); }
+    .variable.new b { color: var(--amber); }
+    .variable.head b { color: var(--green); }
+    .explanation { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; line-height: 1.45; color: #d5dff5; }
+    .explanation strong { color: var(--cyan); }
+    .stepping { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-top: .95rem; }
+    .step-count { color: var(--muted); font-size: .86rem; }
+    .step-buttons { display: flex; gap: .45rem; }
+    .output { margin-top: .75rem; padding: .75rem .85rem; min-height: 42px; border-radius: 10px; background: #090f1c; border: 1px solid #243a5f; font: .86rem ui-monospace, Consolas, monospace; color: var(--green); white-space: pre-wrap; }
+    .right { overflow: hidden; }
+    .code-header { padding: 1.05rem 1.15rem .65rem; border-bottom: 1px solid var(--line); }
+    .code-header h2 { margin: 0; font-size: 1rem; }
+    .code-header p { color: var(--muted); font-size: .82rem; margin: .35rem 0 0; }
+    .code { position: relative; max-height: 640px; overflow: auto; padding: .6rem 0 1rem; background: #090f1c; counter-reset: line; scrollbar-color: #2f436b #090f1c; scrollbar-width: thin; }
+    .code-line { display: grid; grid-template-columns: 2.7rem 1fr; min-height: 1.45rem; padding: 0 .75rem 0 0; color: #c4cfea; font: .74rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; border-left: 3px solid transparent; }
+    .code-line::before { counter-increment: line; content: counter(line); color: #64759a; text-align: right; padding-right: .8rem; user-select: none; }
+    .code-line.active { background: #183557; border-left-color: var(--cyan); color: white; }
+    .code-line.active::before { color: var(--cyan); font-weight: 800; }
+    .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: 1.1rem; padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+    .legend-item { color: var(--muted); font-size: .79rem; line-height: 1.35; }
+    .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+    .toast { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; background: #182746; border: 1px solid #5683bb; box-shadow: var(--shadow); padding: .8rem 1rem; border-radius: 10px; color: #eef7ff; transform: translateY(130%); transition: transform .3s ease; z-index: 5; }
+    .toast.show { transform: translateY(0); }
+    @media (max-width: 1050px) { .layout { grid-template-columns: minmax(0, 1fr); } .stage { min-height: 0; } .code { max-height: 440px; } }
+    @media (max-width: 760px) { .memory { padding-top: 2.45rem; } .memory-label { left: .85rem; right: auto; font-size: .66rem; letter-spacing: .04em; } .work-grid { grid-template-columns: 1fr; } .stack-tower { min-height: 130px; max-height: 185px; } }
+    @media (max-width: 620px) { header { flex-direction: column; } .controls { align-items: stretch; } .input-wrap { width: 100%; } .input-wrap input { flex: 1; } .controls button { flex: 1 1 auto; } .stepping { align-items: stretch; flex-direction: column; } .step-buttons button { flex: 1; } .legend { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1><span>C</span> Infix to Postfix Visualizer</h1>
+        <p class="subtitle">A step-by-step model of the supplied C program: scan <code>in[i]</code> left-to-right, manage operators on <code>st[top]</code> using <code>pre()</code>, and build <code>post[j]</code>.</p>
+      </div>
+      <div id="runStatus" class="status-pill">● ready to trace</div>
+    </header>
+
+    <section class="layout">
+      <section class="panel stage" aria-label="Infix to Postfix memory visualization">
+        <div class="panel-title"><h2>Memory view</h2><span class="badge">char in[50] • char st[50] • char post[50]</span></div>
+        <div class="controls">
+          <label class="input-wrap">Infix <input id="exprInput" type="text" maxlength="28" value="(A+B)*C-D" aria-label="Infix expression without spaces"></label>
+          <button id="convertBtn">Convert infix</button>
+          <button id="sample1Btn" class="secondary">Sample: (A+B)*C-D</button>
+          <button id="sample2Btn" class="secondary">Sample: A+B*C</button>
+          <button id="sample3Btn" class="secondary">Sample: (A+B)*(C-D)</button>
+          <button id="resetBtn" class="secondary" title="Reset conversion back to the start">Reset</button>
+        </div>
+
+        <div class="operation"><small>Current operation</small><strong id="operationText">Ready to convert (A+B)*C-D.</strong></div>
+
+        <div id="memory" class="memory">
+          <span class="memory-label">Arrays &amp; operator stack: in[], st[], post[]</span>
+
+          <div>
+            <div class="sub-heading"><span>Input array <b>in[50]</b></span><span id="inSummary">scanned left to right with index i</span></div>
+            <div id="inStrip" class="char-strip"></div>
+          </div>
+
+          <div class="work-grid">
+            <div class="stack-col">
+              <div class="sub-heading"><span>Operator stack <b>st[]</b></span><span>top ↓</span></div>
+              <div id="stackTower" class="stack-tower"></div>
+              <div class="stack-base">top = -1 when empty</div>
+            </div>
+            <div class="right-work">
+              <div>
+                <div class="sub-heading"><span>Output array <b>post[50]</b></span><span id="postSummary">next write index j = 0</span></div>
+                <div id="postStrip" class="char-strip"></div>
+              </div>
+              <div id="decisionBox" class="decision-box"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="varBoard" class="var-board"></div>
+        <div id="explanation" class="explanation"><strong>Sample expression:</strong> <code>(A+B)*C-D</code> uses parentheses, operands, and mixed operator precedence (<code>*</code> vs <code>+</code>/<code>-</code>). Click <strong>Next step</strong> or <strong>Auto play</strong> to trace the C code line by line, or enter your own expression.</div>
+        <div class="stepping">
+          <span id="stepCount" class="step-count"></span>
+          <div class="step-buttons">
+            <button id="previousBtn" class="secondary" disabled>← Previous</button>
+            <button id="playBtn" class="secondary">▶ Auto play</button>
+            <button id="nextBtn">Next step →</button>
+          </div>
+        </div>
+        <div id="output" class="output" aria-live="polite">Program output will appear here.</div>
+      </section>
+
+      <aside class="panel right" aria-label="Original C code">
+        <div class="code-header">
+          <h2>Supplied C code</h2>
+          <p>The highlighted line is the line currently being simulated.</p>
+        </div>
+        <div id="code" class="code" aria-label="C source code"></div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:var(--cyan)"></span><b>i</b> scans <code>in[i]</code> until <code>'\0'</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--green)"></span><b>top</b> indexes the top of operator stack <code>st[]</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--amber)"></span><b>j</b> indexes the next write slot in <code>post[]</code>.</div>
+          <div class="legend-item"><span class="dot" style="background:var(--violet)"></span><b>pre(c)</b> gives <code>*/</code> = 2, <code>+-</code> = 1, <code>(</code> = 0.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    // This source list mirrors the user's supplied program. The visualizer models it; it does not rewrite its logic.
+    const source = [
+      '/* Infix to Postfix Conversion */',
+      '',
+      '#include <stdio.h>',
+      '#include <ctype.h>',
+      '',
+      'char st[50];',
+      'int top = -1;',
+      '',
+      'void push(char c) {',
+      '    st[++top] = c;',
+      '}',
+      '',
+      'char pop() {',
+      '    return st[top--];',
+      '}',
+      '',
+      'int pre(char c) {',
+      '    if (c == \'+\' || c == \'-\')',
+      '        return 1;',
+      '    if (c == \'*\' || c == \'/\')',
+      '        return 2;',
+      '    return 0;',
+      '}',
+      '',
+      'int main() {',
+      '    char in[50], post[50];',
+      '    int i, j = 0;',
+      '',
+      '    printf("Enter infix: ");',
+      '    scanf("%s", in);',
+      '',
+      '    for (i = 0; in[i] != \'\\0\'; i++) {',
+      '        if (isalnum(in[i]))',
+      '            post[j++] = in[i];',
+      '',
+      '        else if (in[i] == \'(\')',
+      '            push(in[i]);',
+      '',
+      '        else if (in[i] == \')\') {',
+      '            while (st[top] != \'(\')',
+      '                post[j++] = pop();',
+      '            pop();',
+      '        }',
+      '',
+      '        else {',
+      '            while (top != -1 && pre(st[top]) >= pre(in[i]))',
+      '                post[j++] = pop();',
+      '',
+      '            push(in[i]);',
+      '        }',
+      '    }',
+      '',
+      '    while (top != -1)',
+      '        post[j++] = pop();',
+      '',
+      '    post[j] = \'\\0\';',
+      '',
+      '    printf("Postfix: %s", post);',
+      '',
+      '    return 0;',
+      '}'
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const codeEl = $('code');
+    source.forEach((line, i) => {
+      const el = document.createElement('div');
+      el.className = 'code-line';
+      el.dataset.line = i + 1;
+      el.textContent = line || ' ';
+      codeEl.appendChild(el);
+    });
+
+    const isAlnum = (c) => /^[a-z0-9]$/i.test(c);
+    const pre = (c) => (c === '+' || c === '-' ? 1 : c === '*' || c === '/' ? 2 : 0);
+
+    const state = {
+      expr: '(A+B)*C-D',
+      inChars: [],
+      inLoaded: false,
+      st: [],
+      top: -1,
+      post: [],
+      j: 0,
+      postNullTerm: false,
+      iterI: null,
+      pushedTop: false,
+      writtenPostIdx: null,
+      decision: null,
+      done: false,
+      steps: [],
+      stepIndex: -1,
+      previousSnapshots: [],
+      output: '',
+      autoplay: null
+    };
+
+    const clone = (data) => JSON.parse(JSON.stringify(data));
+    const snapshot = () => clone({
+      expr: state.expr,
+      inChars: state.inChars,
+      inLoaded: state.inLoaded,
+      st: state.st,
+      top: state.top,
+      post: state.post,
+      j: state.j,
+      postNullTerm: state.postNullTerm,
+      iterI: state.iterI,
+      pushedTop: state.pushedTop,
+      writtenPostIdx: state.writtenPostIdx,
+      decision: state.decision,
+      done: state.done,
+      output: state.output
+    });
+    function restore(s) { Object.assign(state, clone(s)); }
+    function escapeHTML(text) { return String(text).replace(/[&<>'"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[c])); }
+    function setOutput(text, append = false) { state.output = append && state.output ? state.output + text : text; }
+    function toast(message) { const el = $('toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 3400); }
+
+    function scrollStripTo(stripEl, targetEl) {
+      if (!stripEl || !targetEl) return;
+      const elLeft = targetEl.offsetLeft;
+      const elRight = elLeft + targetEl.offsetWidth;
+      const viewLeft = stripEl.scrollLeft;
+      const viewRight = viewLeft + stripEl.clientWidth;
+      if (elLeft >= viewLeft + 12 && elRight <= viewRight - 12) return;
+      const targetLeft = elLeft < viewLeft + 12 ? Math.max(0, elLeft - 24) : elRight + 24 - stripEl.clientWidth;
+      stripEl.scrollTo?.({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
+
+    function render() {
+      const inStrip = $('inStrip');
+      const stackTower = $('stackTower');
+      const postStrip = $('postStrip');
+      inStrip.innerHTML = '';
+      stackTower.innerHTML = '';
+      postStrip.innerHTML = '';
+
+      // 1. Input array in[]
+      if (!state.inLoaded) {
+        inStrip.innerHTML = `<div class="char-empty">Waiting for <code>scanf("%s", in)</code> to read "${escapeHTML(state.expr)}"...</div>`;
+        $('inSummary').textContent = 'uninitialized until scanf runs';
+      } else {
+        $('inSummary').textContent = state.iterI !== null ? `scanning in[${state.iterI}]` : `${state.expr.length} chars + '\\0'`;
+        let activeInEl = null;
+        state.inChars.forEach((ch, idx) => {
+          const isNul = ch === '\0';
+          const isCurr = state.iterI === idx;
+          const isProc = state.iterI !== null && idx < state.iterI;
+          const cell = document.createElement('div');
+          cell.className = ['char-cell', isNul ? 'nul' : '', isCurr ? 'current' : '', isProc ? 'processed' : ''].filter(Boolean).join(' ');
+          cell.innerHTML = `<span class="char-idx">[${idx}]</span><span class="char-val">${isNul ? '\\0' : escapeHTML(ch)}</span><span class="char-tag">${isCurr ? '▲ i' : ''}</span>`;
+          inStrip.appendChild(cell);
+          if (isCurr) activeInEl = cell;
+        });
+        if (activeInEl) scrollStripTo(inStrip, activeInEl);
+      }
+
+      // 2. Operator stack st[]
+      if (state.top === -1) {
+        stackTower.innerHTML = '<div class="stack-empty-msg">top = -1<br><small>Stack is empty</small></div>';
+      } else {
+        for (let idx = 0; idx <= state.top; idx++) {
+          const ch = state.st[idx];
+          const isTop = idx === state.top;
+          const item = document.createElement('div');
+          item.className = ['stack-item', isTop ? 'is-top' : '', isTop && state.pushedTop ? 'is-pushed' : ''].filter(Boolean).join(' ');
+          item.innerHTML = `<span class="st-idx">[${idx}]</span><span class="st-ch">${escapeHTML(ch)}</span><span class="st-meta"><span class="st-pre">p=${pre(ch)}</span>${isTop ? '<span class="st-top-pill">top</span>' : ''}</span>`;
+          stackTower.appendChild(item);
+        }
+      }
+
+      // 3. Output array post[]
+      $('postSummary').textContent = state.postNullTerm
+        ? `null-terminated at post[${state.j}] ("${state.post.join('')}")`
+        : `next write index j = ${state.j}`;
+      let activePostEl = null;
+      for (let idx = 0; idx < state.post.length; idx++) {
+        const ch = state.post[idx];
+        const cell = document.createElement('div');
+        const isWritten = state.writtenPostIdx === idx;
+        cell.className = ['char-cell', isWritten ? 'written' : ''].filter(Boolean).join(' ');
+        cell.innerHTML = `<span class="char-idx">[${idx}]</span><span class="char-val">${escapeHTML(ch)}</span><span class="char-tag">${isWritten ? 'written' : ''}</span>`;
+        postStrip.appendChild(cell);
+        if (isWritten) activePostEl = cell;
+      }
+      const nextSlot = document.createElement('div');
+      nextSlot.className = ['char-cell', state.postNullTerm ? 'nul' : 'write-slot'].join(' ');
+      nextSlot.innerHTML = `<span class="char-idx">[${state.j}]</span><span class="char-val">${state.postNullTerm ? '\\0' : '?'}</span><span class="char-tag">${state.postNullTerm ? 'end' : '▲ j'}</span>`;
+      postStrip.appendChild(nextSlot);
+      scrollStripTo(postStrip, activePostEl || nextSlot);
+
+      // 4. Decision / Precedence Box
+      const decisionBox = $('decisionBox');
+      decisionBox.className = 'decision-box';
+      if (state.decision) {
+        if (state.decision.kind) decisionBox.classList.add(state.decision.kind);
+        decisionBox.innerHTML = `<div class="decision-title">${escapeHTML(state.decision.title)}</div><div class="decision-body">${escapeHTML(state.decision.body)}</div><div class="decision-sub">${state.decision.sub}</div>`;
+      } else {
+        decisionBox.innerHTML = `<div class="decision-title">Precedence &amp; Rule Inspector</div><div class="decision-body">Ready to scan "${escapeHTML(state.expr)}"</div><div class="decision-sub">Operands go straight to <code>post[j++]</code>; operators compare <code>pre(st[top])</code> vs <code>pre(in[i])</code>.</div>`;
+      }
+
+      // 5. Variable board
+      const vars = [
+        `<span class="variable"><b>i</b> = ${state.iterI === null ? '—' : state.iterI}</span>`,
+        `<span class="variable new"><b>j</b> = ${state.j}</span>`,
+        `<span class="variable head"><b>top</b> = ${state.top}</span>`
+      ];
+      if (state.inLoaded && state.iterI !== null && state.iterI < state.inChars.length) {
+        const ch = state.inChars[state.iterI];
+        vars.push(`<span class="variable"><b>in[i]</b> = '${ch === '\0' ? '\\0' : escapeHTML(ch)}'</span>`);
+      }
+      if (state.top >= 0) {
+        const stTop = state.st[state.top];
+        vars.push(`<span class="variable head"><b>st[top]</b> = '${escapeHTML(stTop)}' (pre=${pre(stTop)})</span>`);
+      }
+      $('varBoard').innerHTML = vars.join('');
+
+      $('output').textContent = state.output || 'Program output will appear here.';
+      const statusEl = $('runStatus');
+      if (state.done) {
+        statusEl.textContent = '● conversion finished (return 0)';
+        statusEl.classList.add('stopped');
+      } else if (state.stepIndex >= 0) {
+        statusEl.textContent = '● converting step-by-step';
+        statusEl.classList.remove('stopped');
+      } else {
+        statusEl.textContent = '● ready to trace';
+        statusEl.classList.remove('stopped');
+      }
+
+      document.querySelectorAll('.code-line').forEach(el => el.classList.toggle('active', Number(el.dataset.line) === currentLine()));
+      const active = codeEl.querySelector('.active');
+      if (active) {
+        const top = active.offsetTop;
+        const bottom = top + active.offsetHeight;
+        if (top < codeEl.scrollTop + 48) {
+          codeEl.scrollTop = Math.max(0, top - 48);
+        } else if (bottom > codeEl.scrollTop + codeEl.clientHeight - 48) {
+          codeEl.scrollTop = bottom - codeEl.clientHeight + 48;
+        }
+      }
+      updateControls();
+    }
+
+    function currentLine() { return state.stepIndex >= 0 ? state.steps[state.stepIndex]?.line : 0; }
+    function updateControls() {
+      const hasOperation = state.steps.length > 0;
+      const hasNext = state.stepIndex < state.steps.length - 1;
+      $('nextBtn').disabled = !hasOperation || !hasNext;
+      $('previousBtn').disabled = state.stepIndex < 0;
+      $('playBtn').disabled = !hasOperation || !hasNext;
+      $('playBtn').textContent = state.autoplay ? '❚❚ Pause' : '▶ Auto play';
+      $('stepCount').textContent = hasOperation ? `Step ${Math.max(state.stepIndex + 1, 0)} of ${state.steps.length}` : 'No operation queued';
+      const steppingInProgress = state.stepIndex >= 0 && hasNext;
+      ['exprInput', 'convertBtn', 'sample1Btn', 'sample2Btn', 'sample3Btn'].forEach(id => $(id).disabled = steppingInProgress);
+      $('resetBtn').disabled = false;
+    }
+
+    function makeStep(line, operation, explanation, mutate = () => {}) { return { line, operation, explanation, mutate }; }
+
+    function validateExpr(raw) {
+      const expr = raw.trim();
+      if (!expr) return { error: 'Enter an infix expression before converting.' };
+      if (/\s/.test(expr)) return { error: 'Remove spaces: scanf("%s", in) reads one continuous token.' };
+      if (!/^[a-z0-9+\-*/()]+$/i.test(expr)) return { error: 'Use letters/digits, + - * /, and parentheses ( ).' };
+      let depth = 0;
+      for (const c of expr) {
+        if (c === '(') depth++;
+        else if (c === ')') depth--;
+        if (depth < 0) return { error: 'Unmatched ")" would underflow the stack in while (st[top] != \'(\').' };
+      }
+      if (depth !== 0) return { error: 'Unmatched "(" left open; please balance parentheses.' };
+      return { expr };
+    }
+
+    function buildSteps(expr) {
+      const chars = [...expr, '\0'];
+      const simSt = [];
+      let simPost = [];
+      const steps = [
+        makeStep(29, 'Read infix input', '<code>printf("Enter infix: ");</code> prompts the user before reading the string.', () => {
+          state.output = 'Enter infix: ';
+        }),
+        makeStep(30, 'Read infix input', `<strong>scanf</strong> stores <code>"${escapeHTML(expr)}"</code> plus <code>'\\0'</code> in <code>in[50]</code> (<code>j = 0</code>, <code>top = -1</code>).`, () => {
+          state.inChars = chars;
+          state.inLoaded = true;
+          state.output = `Enter infix: ${expr}`;
+          state.decision = { kind: 'kind-out', title: 'Input loaded', body: `in = "${expr}"`, sub: 'Next, the <code>for</code> loop scans each character from index <code>0</code> until <code>\'\\0\'</code>.' };
+        })
+      ];
+
+      for (let i = 0; i < expr.length; i++) {
+        const ch = expr[i];
+        steps.push(makeStep(32, `Scan in[${i}] = '${ch}'`, i === 0
+          ? `<strong>Loop start:</strong> <code>i = 0</code>. Since <code>in[0]</code> (<code>'${escapeHTML(ch)}'</code>) is not <code>'\\0'</code>, enter the loop body.`
+          : `<strong>Next char:</strong> <code>i++</code> sets <code>i = ${i}</code>. <code>in[${i}]</code> is <code>'${escapeHTML(ch)}'</code> (not <code>'\\0'</code>).`, () => {
+          state.iterI = i;
+          state.decision = { title: `Scanning in[${i}]`, body: `current char = '${ch}'`, sub: isAlnum(ch) ? 'Operand -> copy directly to post[].' : ch === '(' ? 'Opening parenthesis -> push onto st[].' : ch === ')' ? 'Closing parenthesis -> pop until \'(\'.' : `Operator (pre=${pre(ch)}) -> compare with stack top.` };
+        }));
+
+        if (isAlnum(ch)) {
+          steps.push(makeStep(33, `Scan in[${i}] = '${ch}'`, `<code>isalnum('${escapeHTML(ch)}')</code> is <strong>true</strong> because <code>'${escapeHTML(ch)}'</code> is an operand.`, () => {
+            state.decision = { kind: 'kind-out', title: 'Operand matched', body: `isalnum('${ch}') is true`, sub: 'Operands keep their relative order, so copy directly to <code>post[j++]</code>.' };
+          }));
+          const writeIdx = simPost.length;
+          simPost.push(ch);
+          steps.push(makeStep(34, `Append '${ch}' to post[${writeIdx}]`, `<code>post[${writeIdx}] = '${escapeHTML(ch)}'</code> and <code>j</code> increments from <code>${writeIdx}</code> to <code>${writeIdx + 1}</code>.`, () => {
+            state.post.push(ch);
+            state.j++;
+            state.writtenPostIdx = writeIdx;
+            state.decision = { kind: 'kind-out', title: 'Wrote to postfix array', body: `post[${writeIdx}] = '${ch}'`, sub: `Incremented <code>j</code> to <code>${writeIdx + 1}</code>.` };
+          }));
+        } else if (ch === '(') {
+          steps.push(makeStep(36, `Scan in[${i}] = '('`, `<code>in[${i}] == '('</code> is <strong>true</strong>.`, () => {
+            state.decision = { kind: 'kind-push', title: 'Opening parenthesis', body: `in[${i}] == '('`, sub: 'Push <code>\'(\'</code> onto <code>st</code> to mark the start of a parenthesized group.' };
+          }));
+          simSt.push('(');
+          const newTop = simSt.length - 1;
+          steps.push(makeStep(37, `Push '(' onto st[${newTop}]`, `<code>push('(')</code> runs <code>st[++top] = '('</code>, setting <code>top = ${newTop}</code> (note <code>pre('(') = 0</code>).`, () => {
+            state.st.push('(');
+            state.top = newTop;
+            state.pushedTop = true;
+            state.decision = { kind: 'kind-push', title: 'Pushed onto stack', body: `st[${newTop}] = '('`, sub: '<code>pre(\'(\')</code> is <code>0</code>, so later operators inside won’t pop it.' };
+          }));
+        } else if (ch === ')') {
+          steps.push(makeStep(39, `Scan in[${i}] = ')'`, `<code>in[${i}] == ')'</code> is <strong>true</strong>. Pop operators to <code>post</code> until <code>'('</code> is at <code>st[top]</code>.`, () => {
+            state.decision = { kind: 'kind-pop', title: 'Closing parenthesis', body: `in[${i}] == ')'`, sub: 'Pop everything inside the parentheses until <code>st[top] == \'(\'</code>.' };
+          }));
+          while (simSt.length && simSt[simSt.length - 1] !== '(') {
+            const topChar = simSt[simSt.length - 1];
+            steps.push(makeStep(40, `Drain until '('`, `<code>st[top]</code> is <code>'${escapeHTML(topChar)}'</code> (not <code>'('</code>), so the <code>while</code> loop pops it.`, () => {
+              state.decision = { kind: 'kind-pop', title: 'Check stack top', body: `st[top] ('${topChar}') != '('`, sub: 'True -> pop this operator into <code>post[j++]</code>.' };
+            }));
+            simSt.pop();
+            const writeIdx = simPost.length;
+            simPost.push(topChar);
+            steps.push(makeStep(41, `Pop '${topChar}' to post[${writeIdx}]`, `<code>post[${writeIdx}] = pop()</code> pops <code>'${escapeHTML(topChar)}'</code> from <code>st</code> and appends it to <code>post</code>.`, () => {
+              const popped = state.st.pop();
+              state.top--;
+              state.post.push(popped);
+              state.j++;
+              state.writtenPostIdx = writeIdx;
+              state.decision = { kind: 'kind-out', title: 'Popped to postfix', body: `post[${writeIdx}] = '${popped}'`, sub: `<code>top</code> is now <code>${state.top}</code>, <code>j</code> is <code>${state.j}</code>.` };
+            }));
+          }
+          steps.push(makeStep(40, `Found matching '('`, `<code>st[top] == '('</code>, so <code>while (st[top] != '(')</code> becomes false and stops.`, () => {
+            state.decision = { kind: 'kind-pop', title: 'Found opening "("', body: `st[top] == '('`, sub: 'Loop stops. Next line pops and discards <code>\'(\'</code>.' };
+          }));
+          simSt.pop();
+          steps.push(makeStep(42, `Discard '('`, `<code>pop()</code> removes <code>'('</code> from the stack without writing it to <code>post</code>.`, () => {
+            state.st.pop();
+            state.top--;
+            state.decision = { kind: 'kind-pop', title: 'Discarded "("', body: `pop() -> top = ${state.top}`, sub: 'Parentheses are never included in postfix notation.' };
+          }));
+        } else {
+          steps.push(makeStep(45, `Operator '${ch}'`, `<code>in[${i}]</code> is operator <code>'${escapeHTML(ch)}'</code> (precedence <code>pre('${escapeHTML(ch)}') = ${pre(ch)}</code>).`, () => {
+            state.decision = { title: `Operator '${ch}'`, body: `pre('${ch}') = ${pre(ch)}`, sub: 'Pop stacked operators with precedence &ge; current before pushing.' };
+          }));
+          while (simSt.length > 0 && pre(simSt[simSt.length - 1]) >= pre(ch)) {
+            const topChar = simSt[simSt.length - 1];
+            const pTop = pre(topChar), pCur = pre(ch);
+            steps.push(makeStep(46, `Compare precedence`, `<code>top != -1</code> and <code>pre('${escapeHTML(topChar)}')</code> (<code>${pTop}</code>) &ge; <code>pre('${escapeHTML(ch)}')</code> (<code>${pCur}</code>) is <strong>true</strong>.`, () => {
+              state.decision = { kind: 'kind-pop', title: 'Precedence check: POP', body: `pre('${topChar}')=${pTop} >= pre('${ch}')=${pCur}`, sub: 'Stack top has higher or equal precedence, so pop it to <code>post</code> first.' };
+            }));
+            simSt.pop();
+            const writeIdx = simPost.length;
+            simPost.push(topChar);
+            steps.push(makeStep(47, `Pop '${topChar}' to post[${writeIdx}]`, `<code>post[${writeIdx}] = pop()</code> moves <code>'${escapeHTML(topChar)}'</code> from <code>st</code> to <code>post</code>.`, () => {
+              const popped = state.st.pop();
+              state.top--;
+              state.post.push(popped);
+              state.j++;
+              state.writtenPostIdx = writeIdx;
+              state.decision = { kind: 'kind-out', title: 'Popped operator', body: `post[${writeIdx}] = '${popped}'`, sub: `Now <code>top = ${state.top}</code>; re-check stack top.` };
+            }));
+          }
+          const stopReason = simSt.length === 0
+            ? '<code>top == -1</code> (stack is empty), so the <code>while</code> loop stops.'
+            : `<code>pre('${escapeHTML(simSt[simSt.length - 1])}')</code> (<code>${pre(simSt[simSt.length - 1])}</code>) &lt; <code>pre('${escapeHTML(ch)}')</code> (<code>${pre(ch)}</code>), so the <code>while</code> loop stops.`;
+          const stopBody = simSt.length === 0
+            ? 'top == -1 (stack empty)'
+            : `pre('${simSt[simSt.length - 1]}')=${pre(simSt[simSt.length - 1])} < pre('${ch}')=${pre(ch)}`;
+          steps.push(makeStep(46, `Precedence check stops`, stopReason, () => {
+            state.decision = { kind: 'kind-push', title: 'Precedence check: STOP', body: stopBody, sub: `Loop ended — ready to push <code>'${escapeHTML(ch)}'</code> onto <code>st</code>.` };
+          }));
+          simSt.push(ch);
+          const newTop = simSt.length - 1;
+          steps.push(makeStep(49, `Push '${ch}' onto st[${newTop}]`, `<code>push('${escapeHTML(ch)}')</code> stores <code>'${escapeHTML(ch)}'</code> at <code>st[${newTop}]</code>.`, () => {
+            state.st.push(ch);
+            state.top = newTop;
+            state.pushedTop = true;
+            state.decision = { kind: 'kind-push', title: 'Pushed operator', body: `st[${newTop}] = '${ch}'`, sub: `<code>top</code> is now <code>${newTop}</code>.` };
+          }));
+        }
+      }
+
+      steps.push(makeStep(32, 'End of input string', `<code>i</code> advances to <code>${expr.length}</code>. <code>in[${expr.length}] == '\\0'</code>, so the <code>for</code> loop ends.`, () => {
+        state.iterI = expr.length;
+        state.decision = { title: 'Input loop complete', body: `in[${expr.length}] == '\\0'`, sub: 'Next, drain any remaining operators left on <code>st[]</code>.' };
+      }));
+
+      while (simSt.length > 0) {
+        const topChar = simSt[simSt.length - 1];
+        steps.push(makeStep(53, 'Drain remaining stack', `<code>top != -1</code> is true (<code>st[top] = '${escapeHTML(topChar)}'</code>).`, () => {
+          state.decision = { kind: 'kind-pop', title: 'Flush remaining operator', body: `top = ${state.top} (!= -1)`, sub: `Pop <code>'${escapeHTML(topChar)}'</code> into <code>post</code>.` };
+        }));
+        simSt.pop();
+        const writeIdx = simPost.length;
+        simPost.push(topChar);
+        steps.push(makeStep(54, `Pop '${topChar}' to post[${writeIdx}]`, `<code>post[${writeIdx}] = pop()</code> appends <code>'${escapeHTML(topChar)}'</code> to <code>post</code>.`, () => {
+          const popped = state.st.pop();
+          state.top--;
+          state.post.push(popped);
+          state.j++;
+          state.writtenPostIdx = writeIdx;
+          state.decision = { kind: 'kind-out', title: 'Appended remaining operator', body: `post[${writeIdx}] = '${popped}'`, sub: `<code>top</code> is now <code>${state.top}</code>.` };
+        }));
+      }
+
+      steps.push(makeStep(53, 'Stack empty', '<code>top != -1</code> is now false because <code>top == -1</code>. All operators have been flushed.', () => {
+        state.decision = { kind: 'kind-done', title: 'Stack drained', body: 'top == -1', sub: 'Ready to null-terminate <code>post[]</code>.' };
+      }));
+      steps.push(makeStep(56, 'Terminate string', `<code>post[${simPost.length}] = '\\0'</code> marks the end of the C string in <code>post[]</code>.`, () => {
+        state.postNullTerm = true;
+        state.decision = { kind: 'kind-done', title: 'Null-terminated output', body: `post[${state.j}] = '\\0'`, sub: `Complete C string: <code>"${escapeHTML(state.post.join(''))}"</code>.` };
+      }));
+      const finalPost = simPost.join('');
+      steps.push(makeStep(58, 'Print postfix result', `<code>printf("Postfix: %s", post)</code> prints <strong>Postfix: ${escapeHTML(finalPost)}</strong>.`, () => {
+        setOutput(`\nPostfix: ${finalPost}`, true);
+        state.decision = { kind: 'kind-done', title: 'Conversion complete', body: `Postfix: ${finalPost}`, sub: 'All characters scanned and all operators emitted in postfix order.' };
+      }));
+      steps.push(makeStep(60, 'Return 0', '<code>return 0;</code> finishes <code>main()</code> successfully.', () => {
+        state.done = true;
+      }));
+      return steps;
+    }
+
+    function queueExpr(expr, startImmediately = false) {
+      stopAutoplay();
+      Object.assign(state, {
+        expr,
+        inChars: [],
+        inLoaded: false,
+        st: [],
+        top: -1,
+        post: [],
+        j: 0,
+        postNullTerm: false,
+        iterI: null,
+        pushedTop: false,
+        writtenPostIdx: null,
+        decision: null,
+        done: false,
+        steps: buildSteps(expr),
+        stepIndex: -1,
+        previousSnapshots: [],
+        output: ''
+      });
+      $('exprInput').value = expr;
+      $('operationText').textContent = `Ready to convert ${expr}.`;
+      $('explanation').innerHTML = `<strong>Loaded infix:</strong> <code>${escapeHTML(expr)}</code>. Click <strong>Next step</strong> or <strong>Auto play</strong> to trace the C code line by line.`;
+      render();
+      if (startImmediately) nextStep();
+    }
+
+    function startConvert() {
+      const check = validateExpr($('exprInput').value);
+      if (check.error) { toast(check.error); return; }
+      queueExpr(check.expr, true);
+    }
+
+    function nextStep() {
+      if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); updateControls(); return; }
+      state.previousSnapshots.push(snapshot());
+      state.stepIndex++;
+      state.pushedTop = false;
+      state.writtenPostIdx = null;
+      const step = state.steps[state.stepIndex];
+      step.mutate();
+      $('operationText').textContent = step.operation;
+      $('explanation').innerHTML = step.explanation;
+      render();
+      if (state.stepIndex === state.steps.length - 1) toast('Conversion complete! Enter another expression or click Reset.');
+    }
+
+    function previousStep() {
+      if (state.stepIndex < 0) return;
+      stopAutoplay();
+      restore(state.previousSnapshots.pop());
+      state.stepIndex--;
+      const next = state.steps[state.stepIndex + 1];
+      $('operationText').textContent = state.stepIndex < 0 ? `Ready to convert ${state.expr}.` : (next?.operation || '');
+      $('explanation').innerHTML = state.stepIndex < 0
+        ? `Rewound to the start for <code>${escapeHTML(state.expr)}</code>. Use <strong>Next step</strong> to replay step 1.`
+        : 'Rewound one step. Use <strong>Next step</strong> to replay the highlighted line.';
+      render();
+    }
+
+    function stopAutoplay() { if (state.autoplay) { clearInterval(state.autoplay); state.autoplay = null; } }
+    function toggleAutoplay() {
+      if (state.autoplay) { stopAutoplay(); render(); return; }
+      state.autoplay = setInterval(() => { if (state.stepIndex >= state.steps.length - 1) { stopAutoplay(); render(); } else nextStep(); }, 950);
+      render();
+    }
+
+    $('convertBtn').addEventListener('click', startConvert);
+    $('sample1Btn').addEventListener('click', () => { queueExpr('(A+B)*C-D', false); toast('Loaded sample: (A+B)*C-D'); });
+    $('sample2Btn').addEventListener('click', () => { queueExpr('A+B*C', false); toast('Loaded sample: A+B*C'); });
+    $('sample3Btn').addEventListener('click', () => { queueExpr('(A+B)*(C-D)', false); toast('Loaded sample: (A+B)*(C-D)'); });
+    $('resetBtn').addEventListener('click', () => { queueExpr(state.expr, false); toast(`Reset conversion for ${state.expr}.`); });
+    $('nextBtn').addEventListener('click', nextStep);
+    $('previousBtn').addEventListener('click', previousStep);
+    $('playBtn').addEventListener('click', toggleAutoplay);
+    $('exprInput').addEventListener('keydown', (event) => { if (event.key === 'Enter' && !$('convertBtn').disabled) startConvert(); });
+
+    queueExpr('(A+B)*C-D', false);
+  </script>
+</body>
+</html>
